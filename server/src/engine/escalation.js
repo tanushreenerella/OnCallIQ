@@ -1,17 +1,7 @@
-const { whoIsOnCall } = require('./resolver');
+const { whoIsOnCall, isOnLeave } = require('./resolver');
 
 function addMinutes(date, minutes) {
   return new Date(date.getTime() + minutes * 60 * 1000);
-}
-
-function isOnLeaveAt(overrides, memberId, atTime) {
-  return (overrides || []).some(
-    (o) =>
-      o.kind === 'leave' &&
-      o.memberId === memberId &&
-      atTime.getTime() >= new Date(o.from).getTime() &&
-      atTime.getTime() < new Date(o.to).getTime()
-  );
 }
 
 function resolvePrimary(rotation, overrides, firedAt) {
@@ -34,7 +24,7 @@ function resolveSecondary(rotation, overrides, firedAt, primaryMemberId) {
 
   for (let offset = 0; offset < n; offset++) {
     const candidate = memberOrder[(start + offset) % n];
-    if (!isOnLeaveAt(overrides, candidate, firedAt)) {
+    if (!isOnLeave(overrides, candidate, firedAt)) {
       return candidate;
     }
   }
@@ -68,7 +58,7 @@ function simulateEscalation({ policy, rotation, overrides, team, firedAt, respon
       rotation,
       overrides,
       team,
-      firedAt,
+      firedAt: fired,
       primaryMemberId,
     });
 

@@ -83,4 +83,4 @@ function whoIsOnCall({ rotation, overrides }, atTime) {
   return resolveRotation(rotation, activeOverrides, t);
 }
 
-module.exports = { whoIsOnCall };
+module.exports = { whoIsOnCall, isOnLeave };
