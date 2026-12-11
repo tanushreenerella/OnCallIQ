@@ -37,14 +37,27 @@ function resolveManager(team) {
 }
 
 function resolveTarget(role, { rotation, overrides, team, firedAt, primaryMemberId }) {
-  if (role === 'primary') return resolvePrimary(rotation, overrides, firedAt);
+  if (role === 'primary') return primaryMemberId;
   if (role === 'secondary') return resolveSecondary(rotation, overrides, firedAt, primaryMemberId);
   if (role === 'manager') return resolveManager(team);
   return null;
 }
 
-function simulateEscalation({ policy, rotation, overrides, team, firedAt, responseDelaysMin }) {
-  const primaryMemberId = resolvePrimary(rotation, overrides, firedAt);
+// primaryMemberId, if given (even as null), overrides who the 'primary' role
+// pages and where the 'secondary' search starts from, instead of resolving
+// primary from the rotation via whoIsOnCall — for callers (e.g. simulate.js)
+// that have already picked the responder through their own routing logic.
+function simulateEscalation({
+  policy,
+  rotation,
+  overrides,
+  team,
+  firedAt,
+  responseDelaysMin,
+  primaryMemberId: primaryOverride,
+}) {
+  const primaryMemberId =
+    primaryOverride !== undefined ? primaryOverride : resolvePrimary(rotation, overrides, firedAt);
   const fired = new Date(firedAt);
   const delays = responseDelaysMin || {};
 
