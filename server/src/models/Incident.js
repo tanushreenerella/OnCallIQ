@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 
 const eventSchema = new mongoose.Schema(
   {
-    type: { type: String, enum: ['triggered', 'assigned', 'escalated', 'acknowledged', 'resolved'], required: true },
+    type: { type: String, enum: ['triggered', 'assigned', 'escalated', 'acknowledged', 'resolved', 'note'], required: true },
     actor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     at: { type: Date, required: true },
     note: { type: String, default: null },

@@ -23,6 +23,7 @@ export default function Overview() {
   const [gapsCount, setGapsCount] = useState(null);
   const [overridesCount, setOverridesCount] = useState(null);
   const [activeIncidents, setActiveIncidents] = useState([]);
+  const [slaBreachCount, setSlaBreachCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -34,7 +35,7 @@ export default function Overview() {
       membersApi.list(),
       overridesApi.list(),
       teams.getGaps(team._id, now.toISOString(), weekFromNow.toISOString()),
-      user.role === 'admin' ? incidentsApi.list() : Promise.resolve([]),
+      user.role === 'admin' ? incidentsApi.list() : incidentsApi.mine(),
     ])
       .then(([memberList, overrideList, gapsResponse, incidentList]) => {
         setMembers(memberList.filter((m) => m.teamId === team._id));
@@ -52,6 +53,9 @@ export default function Overview() {
         setGapsCount(gapsResponse.gaps.length);
         setActiveIncidents(
           incidentList.filter((incident) => incident.teamId === team._id && incident.status !== 'resolved')
+        );
+        setSlaBreachCount(
+          incidentList.filter((incident) => incident.teamId === team._id && incident.sla?.breached).length
         );
       })
       .catch((err) => setError(getErrorMessage(err)))
@@ -78,6 +82,7 @@ export default function Overview() {
         <StatCard label="Members" value={members.length} />
         <StatCard label="Open gaps, next 7 days" value={gapsCount} />
         <StatCard label="Overrides this week" value={overridesCount} />
+        <StatCard label="SLA breaches" value={slaBreachCount} />
         {user.role === 'admin' && (
           <StatCard
             label="Active incidents"

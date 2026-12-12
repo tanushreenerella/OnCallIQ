@@ -21,6 +21,71 @@
   margin-right: var(--space-2);
 }
 
+.incident-runbook {
+  margin-bottom: var(--space-3);
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 7px 7px 0;
+  background: var(--accent-bg);
+}
+
+.incident-runbook span {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.incident-runbook p {
+  color: var(--text-h);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.incident-sla-badge {
+  margin-bottom: var(--space-3);
+  background: var(--status-good-bg);
+  color: var(--status-good);
+}
+
+.incident-sla-badge.breached {
+  background: var(--status-critical-bg);
+  color: var(--status-critical);
+}
+
+.incident-note-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px 10px;
+  margin-top: var(--space-3);
+}
+
+.incident-note-form label {
+  grid-column: 1 / -1;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.incident-note-form textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.stepper-label {
+  overflow-wrap: anywhere;
+}
+
 .incidents-level {
   display: inline-flex;
   margin-left: 8px;

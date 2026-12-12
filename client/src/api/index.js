@@ -48,4 +48,5 @@ export const incidents = {
   get: (id) => api.get(`/incidents/${id}`).then((res) => res.data),
   ack: (id) => api.post(`/incidents/${id}/ack`).then((res) => res.data),
   resolve: (id) => api.post(`/incidents/${id}/resolve`).then((res) => res.data),
+  addNote: (id, text) => api.post(`/incidents/${id}/notes`, { text }).then((res) => res.data),
 };

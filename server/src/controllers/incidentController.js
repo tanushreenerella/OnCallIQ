@@ -3,10 +3,13 @@ const EscalationPolicy = require('../models/EscalationPolicy');
 const { notFound, conflict, httpError } = require('../utils/httpErrors');
 const pagination = require('../utils/pagination');
 const advanceIncident = require('../engine/advanceIncident');
+const { slaStatus, SLA_TARGETS } = require('../engine/sla');
 
-function sortEvents(incident) {
-  incident.events.sort((a, b) => new Date(a.at) - new Date(b.at));
-  return incident;
+function presentIncident(incident) {
+  const response = typeof incident.toObject === 'function' ? incident.toObject() : { ...incident };
+  response.events.sort((a, b) => new Date(a.at) - new Date(b.at));
+  response.sla = slaStatus(response, SLA_TARGETS, new Date());
+  return response;
 }
 
 async function loadPolicy(incident) {
@@ -52,7 +55,7 @@ async function listForQuery(filter, req, res) {
   const { skip, limit } = pagination(req.query);
   const incidents = await Incident.find(filter).skip(skip).limit(limit);
   const advanced = await Promise.all(incidents.map(advanceAndPersist));
-  res.json(advanced.filter(Boolean).map(sortEvents));
+  res.json(advanced.filter(Boolean).map(presentIncident));
 }
 
 async function list(req, res) {
@@ -70,7 +73,7 @@ async function getById(req, res, next) {
   if (!incident) return next(notFound('Incident not found'));
   incident = await advanceAndPersist(incident);
   if (!incident) return next(notFound('Incident not found'));
-  res.json(sortEvents(incident));
+  res.json(presentIncident(incident));
 }
 
 async function ack(req, res, next) {
@@ -96,7 +99,7 @@ async function ack(req, res, next) {
     { new: true, runValidators: true }
   );
   if (!acknowledged) return next(conflict('Incident changed; retry the acknowledgement'));
-  res.json(sortEvents(acknowledged));
+  res.json(presentIncident(acknowledged));
 }
 
 async function resolve(req, res, next) {
@@ -124,7 +127,26 @@ async function resolve(req, res, next) {
     { new: true, runValidators: true }
   );
   if (!resolved) return next(conflict('Incident changed; retry the resolution'));
-  res.json(sortEvents(resolved));
+  res.json(presentIncident(resolved));
 }
 
-module.exports = { list, mine, getById, ack, resolve };
+async function addNote(req, res, next) {
+  let incident = await Incident.findById(req.params.id);
+  if (!incident) return next(notFound('Incident not found'));
+  incident = await advanceAndPersist(incident);
+  if (!incident) return next(notFound('Incident not found'));
+
+  const updated = await Incident.findOneAndUpdate(
+    { _id: incident._id },
+    {
+      $push: {
+        events: { type: 'note', actor: req.user._id, at: new Date(), note: req.body.text },
+      },
+    },
+    { new: true, runValidators: true }
+  );
+  if (!updated) return next(notFound('Incident not found'));
+  res.json(presentIncident(updated));
+}
+
+module.exports = { list, mine, getById, ack, resolve, addNote };
