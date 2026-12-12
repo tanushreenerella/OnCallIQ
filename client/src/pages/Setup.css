@@ -1,0 +1,147 @@
+.setup-section {
+  margin-bottom: var(--space-5);
+}
+
+.setup-hint {
+  margin-bottom: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.setup-list {
+  margin: 0;
+  padding-block: var(--space-2);
+  list-style: none;
+}
+
+.setup-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.setup-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.setup-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.setup-item span {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.setup-form {
+  max-width: 560px;
+  margin-top: 12px;
+}
+
+.setup-form h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.setup-form select,
+.setup-form textarea {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-h);
+  font: inherit;
+}
+
+.setup-form textarea {
+  resize: vertical;
+}
+
+.setup-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.setup-form .setup-actions .button {
+  width: auto;
+  margin: 0;
+}
+
+.setup-button {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-h);
+  font-size: 13px;
+}
+
+.setup-button:disabled,
+.setup .button-danger:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.setup-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.setup-form .setup-options label {
+  flex-direction: row;
+  align-items: center;
+  color: var(--text-h);
+}
+
+.setup-form .setup-options input {
+  width: auto;
+}
+
+.setup-order {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.setup-order > span {
+  display: block;
+}
+
+.setup-order ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-order li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  color: var(--text-h);
+}
+
+.setup-level {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.setup-level .button-danger {
+  margin-bottom: 6px;
+}

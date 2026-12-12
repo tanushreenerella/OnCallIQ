@@ -12,6 +12,7 @@ export default function Layout({ team, user }) {
         { to: '/', label: 'Overview', end: true },
         { to: '/schedule', label: 'Schedule' },
         { to: '/members', label: 'Members' },
+        { to: '/setup', label: 'Setup' },
         { to: '/gaps', label: 'Gaps' },
         { to: '/simulator', label: 'Simulator' },
         { to: '/compare', label: 'Compare' },

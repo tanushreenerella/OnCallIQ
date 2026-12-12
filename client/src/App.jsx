@@ -9,6 +9,7 @@ import EmptyState from './components/EmptyState';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Members from './pages/Members';
+import Setup from './pages/Setup';
 import Overview from './pages/Overview';
 import Schedule from './pages/Schedule';
 import Simulator from './pages/Simulator';
@@ -49,6 +50,10 @@ function AuthenticatedApp({ user }) {
         <Route
           path="members"
           element={user.role === 'admin' ? <Members /> : <Navigate to="/incidents" replace />}
+        />
+        <Route
+          path="setup"
+          element={user.role === 'admin' ? <Setup /> : <Navigate to="/incidents" replace />}
         />
         <Route path="schedule" element={<Schedule />} />
         <Route path="simulator" element={<Simulator />} />
