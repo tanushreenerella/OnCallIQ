@@ -25,7 +25,7 @@ function noonUtc(date) {
 }
 
 export default function Schedule() {
-  const { team } = useOutletContext();
+  const { team, readOnly } = useOutletContext();
   const showToast = useToast();
   const [members, setMembers] = useState(null);
   const [rotation, setRotation] = useState(null);
@@ -132,13 +132,18 @@ export default function Schedule() {
         membersById={membersById}
         onDelete={handleDelete}
         deletingId={deletingId}
+        canEdit={!readOnly}
       />
 
-      <h2 className="section-title">Add override</h2>
-      {members && members.length > 0 ? (
-        <OverrideForm teamId={team._id} members={members} onCreated={handleCreated} onError={setError} />
-      ) : (
-        <EmptyState message="Add members to this team before creating overrides." />
+      {!readOnly && (
+        <>
+          <h2 className="section-title">Add override</h2>
+          {members && members.length > 0 ? (
+            <OverrideForm teamId={team._id} members={members} onCreated={handleCreated} onError={setError} />
+          ) : (
+            <EmptyState message="Add members to this team before creating overrides." />
+          )}
+        </>
       )}
     </div>
   );

@@ -14,3 +14,10 @@
   color: var(--text-muted);
   margin-top: var(--space-1);
 }
+
+.stat-card-detail {
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}

@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { members as membersApi, overrides as overridesApi, teams, getErrorMessage } from '../api';
+import {
+  incidents as incidentsApi,
+  members as membersApi,
+  overrides as overridesApi,
+  teams,
+  getErrorMessage,
+} from '../api';
 import Loading from '../components/Loading';
 import Alert from '../components/Alert';
 import EmptyState from '../components/EmptyState';
@@ -12,10 +18,11 @@ import './Overview.css';
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 export default function Overview() {
-  const { team } = useOutletContext();
+  const { team, user } = useOutletContext();
   const [members, setMembers] = useState(null);
   const [gapsCount, setGapsCount] = useState(null);
   const [overridesCount, setOverridesCount] = useState(null);
+  const [activeIncidents, setActiveIncidents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -27,8 +34,9 @@ export default function Overview() {
       membersApi.list(),
       overridesApi.list(),
       teams.getGaps(team._id, now.toISOString(), weekFromNow.toISOString()),
+      user.role === 'admin' ? incidentsApi.list() : Promise.resolve([]),
     ])
-      .then(([memberList, overrideList, gapsResponse]) => {
+      .then(([memberList, overrideList, gapsResponse, incidentList]) => {
         setMembers(memberList.filter((m) => m.teamId === team._id));
 
         const teamOverrides = overrideList.filter((o) => o.teamId === team._id);
@@ -42,10 +50,13 @@ export default function Overview() {
 
         setOverridesCount(overridesThisWeek.length);
         setGapsCount(gapsResponse.gaps.length);
+        setActiveIncidents(
+          incidentList.filter((incident) => incident.teamId === team._id && incident.status !== 'resolved')
+        );
       })
       .catch((err) => setError(getErrorMessage(err)))
       .finally(() => setLoading(false));
-  }, [team._id]);
+  }, [team._id, user.role]);
 
   if (loading) return <Loading label="Loading team data…" />;
   if (error) return <Alert message={error} />;
@@ -55,6 +66,9 @@ export default function Overview() {
   }
 
   const membersById = Object.fromEntries(members.map((m) => [m._id, m.name]));
+  const currentOwners = [
+    ...new Set(activeIncidents.map((incident) => membersById[incident.assignedTo] || 'Unassigned')),
+  ].join(', ') || 'None';
 
   return (
     <div className="overview">
@@ -64,6 +78,13 @@ export default function Overview() {
         <StatCard label="Members" value={members.length} />
         <StatCard label="Open gaps, next 7 days" value={gapsCount} />
         <StatCard label="Overrides this week" value={overridesCount} />
+        {user.role === 'admin' && (
+          <StatCard
+            label="Active incidents"
+            value={activeIncidents.length}
+            detail={`Current owner${activeIncidents.length === 1 ? '' : 's'}: ${currentOwners}`}
+          />
+        )}
       </div>
 
       <OnCallNow teamId={team._id} membersById={membersById} />

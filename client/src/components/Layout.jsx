@@ -1,34 +1,57 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import './Layout.css';
 
-export default function Layout({ team }) {
+export default function Layout({ team, user }) {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+  const isAdmin = user.role === 'admin';
+  const navItems = isAdmin
+    ? [
+        { to: '/', label: 'Overview', end: true },
+        { to: '/schedule', label: 'Schedule' },
+        { to: '/gaps', label: 'Gaps' },
+        { to: '/simulator', label: 'Simulator' },
+        { to: '/compare', label: 'Compare' },
+        { to: '/incidents', label: 'Incidents' },
+      ]
+    : [
+        { to: '/incidents', label: 'My Incidents' },
+        { to: '/simulator', label: 'Simulator' },
+        { to: '/compare', label: 'Compare' },
+        { to: '/schedule', label: 'Schedule' },
+        { to: '/overview', label: 'Overview' },
+      ];
+
+  async function handleLogout() {
+    try {
+      await logout();
+    } finally {
+      navigate('/login', { replace: true });
+    }
+  }
+
   return (
     <div className="layout">
       <aside className="sidebar">
         <div className="sidebar-team">{team.name}</div>
         <nav>
-          <NavLink to="/" end className={({ isActive }) => (isActive ? 'active' : '')}>
-            Overview
-          </NavLink>
-          <NavLink to="/schedule" className={({ isActive }) => (isActive ? 'active' : '')}>
-            Schedule
-          </NavLink>
-          <NavLink to="/simulator" className={({ isActive }) => (isActive ? 'active' : '')}>
-            Simulator
-          </NavLink>
-          <NavLink to="/compare" className={({ isActive }) => (isActive ? 'active' : '')}>
-            Compare
-          </NavLink>
-          <NavLink to="/gaps" className={({ isActive }) => (isActive ? 'active' : '')}>
-            Gaps
-          </NavLink>
-          <NavLink to="/incidents" className={({ isActive }) => (isActive ? 'active' : '')}>
-            Incidents
-          </NavLink>
+          {navItems.map(({ to, label, end }) => (
+            <NavLink key={to} to={to} end={end} className={({ isActive }) => (isActive ? 'active' : '')}>
+              {label}
+            </NavLink>
+          ))}
         </nav>
+        <div className="sidebar-account">
+          <div className="sidebar-user-name">{user.name}</div>
+          <span className={`role-badge role-badge-${user.role}`}>{user.role}</span>
+          <button type="button" className="sidebar-logout" onClick={handleLogout}>
+            Log out
+          </button>
+        </div>
       </aside>
       <main className="content">
-        <Outlet context={{ team }} />
+        <Outlet context={{ team, readOnly: !isAdmin, user }} />
       </main>
     </div>
   );

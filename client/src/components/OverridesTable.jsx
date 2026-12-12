@@ -1,7 +1,7 @@
 import EmptyState from './EmptyState';
 import { formatDateTime } from '../utils/format';
 
-export default function OverridesTable({ overrides, membersById, onDelete, deletingId }) {
+export default function OverridesTable({ overrides, membersById, onDelete, deletingId, canEdit = true }) {
   if (overrides.length === 0) {
     return <EmptyState message="No overrides yet." />;
   }
@@ -14,7 +14,7 @@ export default function OverridesTable({ overrides, membersById, onDelete, delet
           <th>Kind</th>
           <th>From</th>
           <th>To</th>
-          <th></th>
+          {canEdit && <th></th>}
         </tr>
       </thead>
       <tbody>
@@ -24,16 +24,18 @@ export default function OverridesTable({ overrides, membersById, onDelete, delet
             <td>{o.kind}</td>
             <td>{formatDateTime(o.from)}</td>
             <td>{formatDateTime(o.to)}</td>
-            <td>
-              <button
-                type="button"
-                className="button-danger"
-                onClick={() => onDelete(o._id)}
-                disabled={deletingId === o._id}
-              >
-                {deletingId === o._id ? 'Deleting…' : 'Delete'}
-              </button>
-            </td>
+            {canEdit && (
+              <td>
+                <button
+                  type="button"
+                  className="button-danger"
+                  onClick={() => onDelete(o._id)}
+                  disabled={deletingId === o._id}
+                >
+                  {deletingId === o._id ? 'Deleting…' : 'Delete'}
+                </button>
+              </td>
+            )}
           </tr>
         ))}
       </tbody>

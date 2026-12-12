@@ -1,10 +1,16 @@
 import axios from 'axios';
 
-const api = axios.create({ baseURL: '/api' });
+const api = axios.create({ baseURL: '/api', withCredentials: true });
 
 export function getErrorMessage(err) {
   return err.response?.data?.error || err.message;
 }
+
+export const auth = {
+  me: () => api.get('/auth/me').then((res) => res.data.user),
+  login: (credentials) => api.post('/auth/login', credentials).then((res) => res.data.user),
+  logout: () => api.post('/auth/logout').then((res) => res.data),
+};
 
 function crud(resource) {
   return {
@@ -38,7 +44,8 @@ export const policies = crud('policies');
 
 export const incidents = {
   list: () => api.get('/incidents').then((res) => res.data),
+  mine: () => api.get('/incidents/mine').then((res) => res.data),
   get: (id) => api.get(`/incidents/${id}`).then((res) => res.data),
-  ack: (id, body) => api.post(`/incidents/${id}/ack`, body).then((res) => res.data),
-  resolve: (id, body) => api.post(`/incidents/${id}/resolve`, body).then((res) => res.data),
+  ack: (id) => api.post(`/incidents/${id}/ack`).then((res) => res.data),
+  resolve: (id) => api.post(`/incidents/${id}/resolve`).then((res) => res.data),
 };

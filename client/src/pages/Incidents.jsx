@@ -24,8 +24,22 @@ const EVENT_COLORS = {
   resolved: 'var(--status-good)',
 };
 
+function formatCountdown(target, now) {
+  if (!target) return 'No pending escalation';
+  const remaining = new Date(target).getTime() - now.getTime();
+  if (remaining <= 0) return 'Due';
+  const seconds = Math.floor(remaining / 1000);
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const secs = seconds % 60;
+  const clock = [hours, minutes, secs].map((part) => String(part).padStart(2, '0')).join(':');
+  return days ? `${days}d ${clock}` : clock;
+}
+
 export default function Incidents() {
-  const { team } = useOutletContext();
+  const { team, user } = useOutletContext();
+  const isAdmin = user.role === 'admin';
   const showToast = useToast();
   const [incidentsList, setIncidentsList] = useState(null);
   const [members, setMembers] = useState(null);
@@ -34,10 +48,11 @@ export default function Incidents() {
   const [error, setError] = useState('');
   const [firing, setFiring] = useState(false);
   const [actingOn, setActingOn] = useState(null);
+  const [clock, setClock] = useState(() => new Date());
 
   async function loadAll() {
     const [incidentsData, membersData, servicesData] = await Promise.all([
-      incidentsApi.list(),
+      isAdmin ? incidentsApi.list() : incidentsApi.mine(),
       membersApi.list(),
       servicesApi.list(),
     ]);
@@ -51,7 +66,12 @@ export default function Incidents() {
     loadAll()
       .catch((err) => setError(getErrorMessage(err)))
       .finally(() => setLoading(false));
-  }, [team._id]);
+  }, [team._id, user.role]);
+
+  useEffect(() => {
+    const timer = setInterval(() => setClock(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   async function handleFireTestAlert() {
     setError('');
@@ -76,7 +96,7 @@ export default function Incidents() {
     setError('');
     setActingOn(incident._id);
     try {
-      await incidentsApi.ack(incident._id, { memberId: incident.assignedTo });
+      await incidentsApi.ack(incident._id);
       await loadAll();
       showToast('Incident acknowledged');
     } catch (err) {
@@ -90,7 +110,7 @@ export default function Incidents() {
     setError('');
     setActingOn(incident._id);
     try {
-      await incidentsApi.resolve(incident._id, { memberId: incident.assignedTo });
+      await incidentsApi.resolve(incident._id);
       await loadAll();
       showToast('Incident resolved');
     } catch (err) {
@@ -104,22 +124,26 @@ export default function Incidents() {
 
   const membersById = Object.fromEntries((members || []).map((m) => [m._id, m.name]));
   const servicesById = Object.fromEntries((services || []).map((s) => [s._id, s.name]));
+  const currentMemberWasPaged = (incident) =>
+    user.memberId && (incident.pagedMemberIds || []).some((id) => id === user.memberId);
 
   return (
     <div className="incidents">
-      <h1>Incidents</h1>
+      <h1>{isAdmin ? 'Incidents' : 'My Incidents'}</h1>
       <Alert message={error} />
 
-      <div className="incidents-actions">
-        <button
-          type="button"
-          className="button"
-          onClick={handleFireTestAlert}
-          disabled={firing || !services || services.length === 0}
-        >
-          {firing ? 'Firing…' : 'Fire test alert'}
-        </button>
-      </div>
+      {isAdmin && (
+        <div className="incidents-actions">
+          <button
+            type="button"
+            className="button"
+            onClick={handleFireTestAlert}
+            disabled={firing || !services || services.length === 0}
+          >
+            {firing ? 'Firing…' : 'Fire test alert'}
+          </button>
+        </div>
+      )}
 
       {incidentsList && incidentsList.length === 0 ? (
         <EmptyState message="No incidents yet." />
@@ -138,8 +162,19 @@ export default function Incidents() {
                   <span className={`badge badge-severity-${incident.severity}`}>
                     {incident.severity}
                   </span>
+                  <span className="incidents-level">Level {(incident.level || 0) + 1}</span>
                 </div>
                 <StatusBadge status={incident.status} />
+              </div>
+
+              <div className="incident-details">
+                <div><span>Current owner</span><strong>{membersById[incident.assignedTo] || 'Unassigned'}</strong></div>
+                <div>
+                  <span>Escalation</span>
+                  <strong title={incident.escalateAt ? formatDateTime(incident.escalateAt) : undefined}>
+                    {formatCountdown(incident.escalateAt, clock)}
+                  </strong>
+                </div>
               </div>
 
               <Stepper
@@ -153,22 +188,23 @@ export default function Incidents() {
               />
 
               <div className="incidents-item-actions">
-                {incident.status === 'triggered' && (
+                {incident.status === 'triggered' && currentMemberWasPaged(incident) && (
                   <button
                     type="button"
                     className="button"
                     onClick={() => handleAck(incident)}
-                    disabled={actingOn === incident._id || !incident.assignedTo}
+                    disabled={actingOn === incident._id}
                   >
                     Ack
                   </button>
                 )}
-                {(incident.status === 'triggered' || incident.status === 'acknowledged') && (
+                {(incident.status === 'triggered' || incident.status === 'acknowledged') &&
+                  (isAdmin || currentMemberWasPaged(incident)) && (
                   <button
                     type="button"
                     className="button"
                     onClick={() => handleResolve(incident)}
-                    disabled={actingOn === incident._id || !incident.assignedTo}
+                    disabled={actingOn === incident._id}
                   >
                     Resolve
                   </button>
