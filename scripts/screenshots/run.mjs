@@ -42,7 +42,17 @@ async function pageTo(context, route) {
   await page.goto(`${base}${route}`, { waitUntil: 'domcontentloaded' });
   return page;
 }
-async function snap(page, name, fullPage = false) {
+async function snap(page, name, readySelectors, fullPage = false) {
+  await page.waitForFunction(
+    () => !document.querySelector('.loading, .skeleton-line, [class*="skeleton"]'),
+    null,
+    { timeout: 30000 }
+  );
+  for (const selector of readySelectors) {
+    await page.locator(selector).first().waitFor({ state: 'visible', timeout: 30000 });
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(500);
   await page.screenshot({ path: path.join(outputDir, name), fullPage, animations: 'disabled' });
   console.log(`Saved docs/screenshots/${name}`);
 }
@@ -52,7 +62,7 @@ async function login(context, email) {
   await page.locator('input[type="password"]').fill('demo1234');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.waitForURL(`${base}/`, { timeout: 20000 });
-  await page.locator('.oncall-now-label').waitFor({ timeout: 20000 });
+  await page.locator('.oncall-now-label').waitFor({ state: 'visible', timeout: 20000 });
   return page;
 }
 async function fillOverride(page, from, to, memberName = 'Alice') {
@@ -93,57 +103,75 @@ try {
   const adminContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   let page = await pageTo(adminContext, '/login');
   await page.getByRole('heading', { name: 'Sign in' }).waitFor();
-  await snap(page, 'admin-01-login.png');
+  await page.locator('input[type="email"]').fill('admin@oncalliq.demo');
+  await page.locator('input[type="password"]').fill('demo1234');
+  await snap(page, 'admin-01-login.png', ['.login-card h1', 'form.login-form input[type="email"]', 'form.login-form input[type="password"]']);
   await page.goto(`${base}/signup`, { waitUntil: 'domcontentloaded' });
   await page.getByRole('heading', { name: 'Create your team' }).waitFor();
-  await snap(page, 'admin-02-signup.png');
+  await page.getByLabel('Your name').fill('Sample Admin');
+  await page.getByLabel('Email', { exact: true }).fill('sample.admin@example.test');
+  await page.getByLabel(/Password \(at least 8 characters\)/).fill('samplepass123');
+  await page.getByLabel('Team name').fill('Sample Team');
+  await snap(page, 'admin-02-signup.png', ['.login-card h1', 'form.login-form input[type="email"]', 'form.login-form input[type="password"]']);
 
   page = await login(adminContext, 'admin@oncalliq.demo');
-  await snap(page, 'admin-03-overview.png', true);
+  await snap(page, 'admin-03-overview.png', ['.oncall-now', '.overview-stats', '.week-strip'], true);
 
   page = await pageTo(adminContext, '/schedule');
   await page.getByRole('heading', { name: 'Schedule' }).waitFor();
   await page.locator('form.override-form').waitFor();
-  await snap(page, 'admin-04-schedule.png', true);
+  await snap(page, 'admin-04-schedule.png', ['.timeline-date-row', '.timeline-row-cells', '.override-form'], true);
 
   page = await pageTo(adminContext, '/gaps');
   await page.getByRole('heading', { name: 'Gaps' }).waitFor();
   await page.getByText(/Fully covered\.|coverage gap/i).first().waitFor();
-  await snap(page, 'admin-05-gaps.png', true);
+  await page.locator('.empty-state, .gaps-list').first().waitFor({ state: 'visible' });
+  await snap(page, 'admin-05-gaps.png', ['.gaps-range', '.empty-state, .gaps-list'], true);
 
   page = await pageTo(adminContext, '/simulator');
   await page.getByRole('heading', { name: 'Simulator' }).waitFor();
   await page.getByRole('button', { name: /Nobody responds/i }).click();
   await page.getByRole('heading', { name: 'Simulation results' }).waitFor();
-  await page.getByText('Timeline').waitFor();
-  await snap(page, 'admin-06-simulator-nobody-responds.png', true);
+  await snap(page, 'admin-06-simulator-nobody-responds.png', ['.simulator-result .alert-timeline', '.simulator-result .pages-per-member-chart'], true);
 
   page = await pageTo(adminContext, '/compare');
   await page.getByRole('heading', { name: 'Compare' }).waitFor();
   await page.getByRole('button', { name: 'Add alert', exact: true }).click();
   await page.getByRole('button', { name: 'Compare', exact: true }).click();
   await page.locator('.compare-verdict').waitFor({ timeout: 30000 });
-  await snap(page, 'admin-07-compare-verdict.png', true);
+  await snap(page, 'admin-07-compare-verdict.png', ['.compare-verdict', '.compare-side-by-side .pages-per-member-chart'], true);
 
   page = await pageTo(adminContext, '/incidents');
   await page.getByRole('heading', { name: 'Incidents' }).waitFor();
   await page.getByRole('tab', { name: /Active/ }).waitFor();
-  await snap(page, 'admin-08-incidents-active.png', true);
+  await page.locator('.incidents-list .incidents-item, .incidents .empty-state').first().waitFor({ state: 'visible' });
+  await snap(page, 'admin-08-incidents-active.png', ['.incident-tabs', '.incidents-list .incidents-item, .incidents .empty-state'], true);
   await page.getByRole('tab', { name: /Resolved/ }).click();
   await page.locator('.resolved-summary').first().waitFor({ timeout: 20000 });
   await page.locator('.resolved-summary').first().click();
-  await page.locator('.resolved-summary').first().waitFor();
-  await snap(page, 'admin-09-incidents-resolved-expanded.png', true);
+  await page.locator('.resolved-summary[aria-expanded="true"]').first().waitFor({ state: 'visible' });
+  await snap(page, 'admin-09-incidents-resolved-expanded.png', ['.resolved-summary[aria-expanded="true"]', '.incident-detail-content'], true);
 
   page = await pageTo(adminContext, '/analytics');
   await page.getByRole('heading', { name: 'Analytics' }).waitFor();
-  await snap(page, 'admin-10-analytics.png', true);
+  await snap(page, 'admin-10-analytics.png', ['.analytics-charts .pages-per-member-chart', '.analytics-table tbody tr'], true);
   page = await pageTo(adminContext, '/setup');
   await page.getByRole('heading', { name: 'Setup' }).waitFor();
-  await snap(page, 'admin-11-setup.png', true);
+  await snap(page, 'admin-11-setup.png', [
+    '.setup-section[aria-labelledby="setup-services"] .setup-list',
+    '.setup-section[aria-labelledby="setup-rotation"] form',
+    '.setup-section[aria-labelledby="setup-policies"] form',
+  ], true);
   page = await pageTo(adminContext, '/members');
   await page.getByRole('heading', { name: 'Members' }).waitFor();
-  await snap(page, 'admin-12-members.png', true);
+  const membersForm = page.locator('form.members-form');
+  await membersForm.getByLabel('Name').fill('Taylor Screenshot');
+  await membersForm.getByLabel('Email').fill('taylor.screenshot@oncalliq.demo');
+  await membersForm.getByLabel(/Temporary password/).fill('screenshot123');
+  await membersForm.getByLabel(/Skills/).fill('qa, web');
+  await membersForm.getByRole('button', { name: 'Add member', exact: true }).click();
+  await page.locator('.members-list li').filter({ hasText: 'Taylor Screenshot' }).waitFor({ state: 'visible', timeout: 20000 });
+  await snap(page, 'admin-12-members.png', ['.members-list li', '.members-list li:has-text("Taylor Screenshot")'], true);
 
   page = await pageTo(adminContext, '/schedule');
   await page.locator('form.override-form').waitFor();
@@ -152,7 +180,7 @@ try {
   const badTo = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 2);
   await fillOverride(page, dateLocal(badFrom), dateLocal(badTo));
   await page.getByText(/to must be after from/i).waitFor({ timeout: 15000 });
-  await snap(page, 'admin-13-schedule-leave-validation-error.png', true);
+  await snap(page, 'admin-13-schedule-leave-validation-error.png', ['.timeline-date-row', '.schedule .alert'], true);
 
   page = await pageTo(adminContext, '/schedule');
   await page.locator('form.override-form').waitFor();
@@ -190,17 +218,14 @@ try {
     await fillOverride(page, localDateTime(gapFrom), localDateTime(gapTo), gapMember);
     await page.getByText('Saving this leave would open a coverage gap:').waitFor({ timeout: 20000 });
   }
-  await snap(page, 'admin-14-schedule-gap-warning.png', true);
+  await snap(page, 'admin-14-schedule-gap-warning.png', ['.timeline-date-row', '.warning'], true);
   await adminContext.close();
 
   const engineerContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   page = await login(engineerContext, 'bob@oncalliq.demo');
-  await page.getByText('My next shifts').waitFor({ timeout: 20000 });
-  await snap(page, 'engineer-01-overview.png', true);
+  await snap(page, 'engineer-01-overview.png', ['.oncall-now', '.overview-stats', '.week-strip', '.my-shifts li'], true);
   page = await pageTo(engineerContext, '/analytics');
-  await page.getByRole('heading', { name: /Analytics|My workload/ }).waitFor({ timeout: 20000 });
-  await page.locator('.analytics-stats').first().waitFor({ timeout: 20000 });
-  await snap(page, 'engineer-02-analytics.png', true);
+  await snap(page, 'engineer-02-analytics.png', ['.analytics-stats', '.analytics-hint'], true);
   await engineerContext.close();
   console.log('Screenshot run complete.');
 } finally {
