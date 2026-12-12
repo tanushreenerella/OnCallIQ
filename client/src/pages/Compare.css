@@ -1,0 +1,39 @@
+.section-title {
+  margin-top: 24px;
+}
+
+.compare-policy-selects {
+  display: flex;
+  gap: 24px;
+}
+
+.compare-policy-selects label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.compare-policy-selects select {
+  font: inherit;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.compare-run {
+  margin-top: 20px;
+}
+
+.compare-side-by-side {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.compare-side-by-side h3 {
+  margin-bottom: 8px;
+}

@@ -13,6 +13,15 @@ export default function Layout({ team }) {
           <NavLink to="/schedule" className={({ isActive }) => (isActive ? 'active' : '')}>
             Schedule
           </NavLink>
+          <NavLink to="/simulator" className={({ isActive }) => (isActive ? 'active' : '')}>
+            Simulator
+          </NavLink>
+          <NavLink to="/compare" className={({ isActive }) => (isActive ? 'active' : '')}>
+            Compare
+          </NavLink>
+          <NavLink to="/gaps" className={({ isActive }) => (isActive ? 'active' : '')}>
+            Gaps
+          </NavLink>
         </nav>
       </aside>
       <main className="content">

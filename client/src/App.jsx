@@ -7,6 +7,9 @@ import Loading from './components/Loading';
 import EmptyState from './components/EmptyState';
 import Overview from './pages/Overview';
 import Schedule from './pages/Schedule';
+import Simulator from './pages/Simulator';
+import Compare from './pages/Compare';
+import Gaps from './pages/Gaps';
 
 export default function App() {
   const [team, setTeam] = useState(null);
@@ -30,6 +33,9 @@ export default function App() {
       <Route path="/" element={<Layout team={team} />}>
         <Route index element={<Overview />} />
         <Route path="schedule" element={<Schedule />} />
+        <Route path="simulator" element={<Simulator />} />
+        <Route path="compare" element={<Compare />} />
+        <Route path="gaps" element={<Gaps />} />
       </Route>
     </Routes>
   );

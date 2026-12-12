@@ -59,6 +59,21 @@
   color: #b4740e;
 }
 
+.badge-acknowledged {
+  background: #e4f6ea;
+  color: #1e7a42;
+}
+
+.badge-unacknowledged {
+  background: #fff4e0;
+  color: #b4740e;
+}
+
+.badge-no_coverage {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
 .button {
   background: var(--accent);
   color: #fff;

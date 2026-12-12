@@ -1,0 +1,34 @@
+.response-delays {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.response-delays-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.response-delays-name {
+  width: 100px;
+  font-size: 14px;
+}
+
+.response-delays-no-response {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.response-delays-row input[type='number'] {
+  font: inherit;
+  width: 90px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}

@@ -1,0 +1,58 @@
+.alert-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.alert-timeline-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.alert-timeline-service {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.alert-timeline-fired-at {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.alert-timeline-pages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.alert-timeline-pages li {
+  display: flex;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.alert-timeline-role {
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  width: 70px;
+}
+
+.alert-timeline-time {
+  color: var(--text-muted);
+  margin-left: auto;
+  font-size: 13px;
+}
+
+.alert-timeline-empty,
+.alert-timeline-acked {
+  color: var(--text-muted);
+  font-size: 13px;
+  margin: 6px 0 0;
+}
