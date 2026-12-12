@@ -10,7 +10,7 @@ OnCallIQ is a MERN application for on-call scheduling and incident escalation. I
 2. **What happens if they don't respond?** Who is paged next, and when?
 3. **Does our escalation setup actually work?** Replay alerts against a policy, compare two policies, and find coverage gaps *before* a real incident does.
 
-> Live demo: `<add sandbox link here>` · Demo login: `admin@oncalliq.demo` / `demo1234`
+> Demo login (after running the seed): `admin@oncalliq.demo` / `demo1234`
 
 ---
 
@@ -22,6 +22,7 @@ OnCallIQ is a MERN application for on-call scheduling and incident escalation. I
 - [Architecture](#architecture)
 - [Setup and installation](#setup-and-installation)
 - [Running the application](#running-the-application)
+- [Integrating your backend](#integrating-your-backend)
 - [API overview](#api-overview)
 - [Testing and debugging](#testing-and-debugging)
 - [Known limitations](#known-limitations)
@@ -39,7 +40,7 @@ OnCallIQ makes the on-call setup explicit, enforces it during live incidents, an
 ### Users and workflows
 | User | Main workflows |
 |---|---|
-| **Admin / manager** | Set up services, rotation and escalation policies · add members · simulate and compare policies · find coverage gaps · review workload fairness · fire test alerts |
+| **Admin / manager** | Set up services, rotation and escalation policies · add members · create integration API keys · simulate and compare policies · find coverage gaps · review workload fairness · fire test alerts |
 | **Engineer** | See who's on call and their own next shifts · request leave or swaps · acknowledge and resolve incidents they're paged for · add notes · see their own workload |
 
 ---
@@ -68,8 +69,7 @@ OnCallIQ makes the on-call setup explicit, enforces it during live incidents, an
 - The team comes from the key, never from the request body
 - Alerts go through the same assignment, escalation and event timeline as in-app incidents
 - Duplicate protection by `idempotencyKey`; rate limited
-- Sandbox keys mark incidents as `sandbox`, so they never page real teams
-  
+
 **Simulation and analytics**
 - **Simulator**: replay alerts against a policy and see who gets paged, when, and what goes unanswered
 - **Game-day presets**: "DB down at 2 AM", "Primary doesn't respond", "Nobody responds", "Alert storm"
@@ -81,7 +81,9 @@ OnCallIQ makes the on-call setup explicit, enforces it during live incidents, an
 - Sign-up creates a new team (multi-tenant); admins add engineers
 - Roles: admins configure, engineers respond. Enforced in the UI **and** the API
 - Team isolation: another team's data returns 404
+- JWT in an httpOnly, SameSite=Lax cookie; passwords hashed with bcrypt
 - Validation on every input, rate-limited login and sign-up, sanitized queries
+- Integration API keys are stored only as SHA-256 hashes, shown once, tied to a team, and revocable
 
 ---
 
@@ -120,8 +122,8 @@ OnCallIQ makes the on-call setup explicit, enforces it during live incidents, an
 
 | Layer | Technologies |
 |---|---|
-| Frontend | React 19, Vite, React Router, Axios, Recharts, Lucide icons, plain CSS (design tokens) |
-| Backend | Node.js, Express 5, Mongoose 9, Zod (validation), JWT in httpOnly cookies, bcrypt, Helmet, CORS, express-rate-limit, express-mongo-sanitize, Socket.IO |
+| Frontend | React, Vite, React Router, Axios, Recharts, Lucide icons, plain CSS (design tokens) |
+| Backend | Node.js, Express 5, Mongoose, Zod (validation), JWT in httpOnly cookies, bcrypt, Helmet, CORS, express-rate-limit, express-mongo-sanitize, Socket.IO |
 | Database | MongoDB (Atlas) |
 | Testing | Jest, Supertest, mongodb-memory-server, fast-check (property-based) |
 | CI | GitHub Actions (server tests, idempotency check, client build) |
@@ -134,8 +136,8 @@ OnCallIQ makes the on-call setup explicit, enforces it during live incidents, an
 oncalliq/
 ├── client/                    React app (Vite)
 │   └── src/
-│       ├── pages/             Overview, Schedule, Gaps, Simulator, Compare,
-│       │                      Incidents, Analytics, Setup, Members, Login, Signup
+│       ├── pages/             Overview, Schedule, Gaps, Simulator, Compare, Incidents,
+│       │                      Analytics, Setup, Members, Integrations, Login, Signup
 │       ├── components/        Shared UI (cards, stepper, timeline, alerts, toasts)
 │       ├── api/               Axios client, one function per endpoint
 │       └── context/           Auth state
@@ -160,7 +162,7 @@ oncalliq/
 │   │   └── utils/             engine adapters (ObjectId → string), team scoping, pagination
 │   ├── tests/                 unit, property-based, API and workflow tests
 │   └── scripts/               verify-idempotency.js
-├── docs/                      PRD, decision records, screenshots, Code0 evidence
+├── docs/                      PRD, decision records, integration guide, screenshots, Code0 evidence
 └── .github/workflows/ci.yml
 ```
 
@@ -168,7 +170,7 @@ oncalliq/
 
 **Why a pure engine?** All scheduling and escalation rules live in plain functions with no database or HTTP code. They are fast to test, deterministic (time is always passed in, never read from the clock), and the **simulator uses exactly the same code** as live incidents, so simulation results match real behaviour. See [docs/adr](docs/adr).
 
-**Data model:** Team, User, Member, Service (`dependsOn`, `requiredSkill`, `runbook`), Rotation (one per team), Override (`leave` | `swap`), EscalationPolicy (versioned levels), Incident (status, level, `escalateAt`, events), Notification.
+**Data model:** Team, User, Member, Service (`dependsOn`, `requiredSkill`, `runbook`), Rotation (one per team), Override (`leave` | `swap`), EscalationPolicy (versioned levels), Incident (status, level, `escalateAt`, events), Notification, API key (hash only).
 
 ---
 
@@ -200,7 +202,7 @@ DEMO_MODE=true
 VITE_DEMO_MODE=true
 ```
 
-`DEMO_MODE` enables the one-click demo accounts. With it off, demo logins are refused and the seed script will not run.
+`DEMO_MODE` enables the one-click demo accounts on the login page.
 
 ---
 
@@ -218,9 +220,24 @@ npm run dev
 cd client
 npm run dev
 ```
+
+**Demo accounts** (password `demo1234`):
+| Role | Email |
+|---|---|
+| Admin | admin@oncalliq.demo |
+| Engineers | alice@ / bob@ / carol@ / dave@oncalliq.demo |
+
+The seed creates a team with 4 members, a weekly rotation, a current leave and a future swap, 3 services with dependencies and runbooks, 2 escalation policies, and 20 past incidents, so every page has data.
+
+**Try this:** log in as Admin → Simulator → click "Nobody responds" → Compare v1 vs v2 → Incidents → "Fire test alert" → log in as the paged engineer (use a private window) → Acknowledge → Resolve.
+
+---
+
 ## Integrating your backend
 
-1. Log in as admin → **Integrations** → create a key (copy it, it is shown once).
+Another system (monitoring, a payment service, any backend) can send alerts to OnCallIQ with an API key.
+
+1. Log in as admin → **Integrations** → create a key. Copy it: it is shown once.
 2. Send an alert:
 
 ```bash
@@ -233,23 +250,14 @@ curl -X POST http://localhost:5000/api/integrations/v1/alerts \
 3. The response contains `incidentId`, `status`, `assignedTo` and `duplicate`. Sending the same `idempotencyKey` again returns the same incident with `duplicate: true`.
 
 Errors: 401 bad key · 400 invalid body · 404 service not in your team · 429 rate limited.
-Full guide with a Node.js example: [docs/INTEGRATION.md](docs/INTEGRATION.md).
 
-**Demo accounts** (password `demo1234`):
-| Role | Email |
-|---|---|
-| Admin | admin@oncalliq.demo |
-| Engineers | alice@ / bob@ / carol@ / dave@oncalliq.demo |
-
-The seed creates a team with 4 members, a weekly rotation, a current leave and a future swap, 3 services with dependencies and runbooks, 2 escalation policies, and 20 past incidents, so every page has data.
-
-**Try this:** log in as Admin → Simulator → click "Nobody responds" → Compare v1 vs v2 → Incidents → "Fire test alert" → log in as the paged engineer → Acknowledge → Resolve.
+The alert goes through the same assignment, escalation and event timeline as an alert fired inside the app. Full guide with a Node.js example: [docs/INTEGRATION.md](docs/INTEGRATION.md).
 
 ---
 
 ## API overview
 
-All routes are under `/api`. Everything except health, login and sign-up requires authentication. Writes to configuration require the admin role.
+All routes are under `/api`. Everything except health, login and sign-up requires authentication (integration routes use an API key). Writes to configuration require the admin role.
 
 | Method | Route | Purpose |
 |---|---|---|
@@ -264,8 +272,8 @@ All routes are under `/api`. Everything except health, login and sign-up require
 | POST | `/incidents/:id/ack`, `/resolve`, `/notes` | Incident actions |
 | GET | `/services/:id/impact` | Services that depend on this one |
 | GET | `/teams/:id/analytics`, `/analytics/mine`, `/shifts/mine` | Analytics and personal views |
-| POST | `/integrations/v1/alerts` | Send an alert from an external system (X-API-Key) |
-| GET/POST/DELETE | `/integrations/keys` | Create, list and revoke API keys (admin) |
+| POST | `/integrations/v1/alerts` | Send an alert from an external system (`X-API-Key`) |
+| GET/POST/DELETE | `/integrations/keys` | List, create and revoke API keys (admin) |
 
 **Error format:** every error returns `{ "error": "<message>" }` with a meaningful status: 400 validation, 401 not logged in, 403 wrong role, 404 not found or another team's data, 409 duplicate or conflicting update, 429 rate limited.
 
@@ -279,7 +287,7 @@ cd server
 npm test -- --runInBand          # all tests (unit, property-based, API, workflows)
 npm run verify:idempotency       # 10 concurrent identical alerts → exactly 1 incident
 ```
-CI runs the server tests, the idempotency check and the client build on every push. Latest output: [docs/test-output.txt](docs/test-output.txt).
+Use `--runInBand`: each API suite starts its own in-memory MongoDB, and running them in parallel needs several GB of free disk space. CI runs the server tests, the idempotency check and the client build on every push. Latest output: [docs/test-output.txt](docs/test-output.txt).
 
 ### What is tested
 | Level | Coverage | Tools |
@@ -288,7 +296,8 @@ CI runs the server tests, the idempotency check and the client build on every pu
 | Property-based | The resolver only ever returns a member of the rotation or an active swap (1,000 random schedules); the simulator is deterministic and never mutates its input (500 random inputs) | fast-check |
 | API + database | Validation (400), auth (401), roles (403), **Team A cannot read Team B's data (404)**, duplicate rotation (409), on-call, simulate, incident lifecycle | Supertest + in-memory MongoDB |
 | Workflows | End-to-end journeys through the API: setup → on-call → leave → alert → duplicate alert → escalation → ack → resolve | Supertest |
-| Concurrency | 10 simultaneous identical alerts, 5 bursts. **With the unique index removed, the check fails 10/10**, which proves it tests the right thing. | Node script |
+| Integration API | Bad key 401, invalid body 400, service from another team 404, duplicate `idempotencyKey` returns the same incident, API keys stored only as hashes | Supertest + in-memory MongoDB |
+| Concurrency | 10 simultaneous identical alerts, 5 bursts. **With the unique index removed, the check fails 10/10**, which proves it tests the right thing | Node script |
 
 ### Manual workflow checklist (verified in the browser)
 - [x] Sign up → new empty team; log out → protected pages redirect to login
@@ -297,6 +306,7 @@ CI runs the server tests, the idempotency check and the client build on every pu
 - [x] Game-day preset → escalation timeline; Compare → verdict
 - [x] Fire alert → assigned → ack → resolve, with notifications and timeline
 - [x] Engineer cannot open admin pages and gets 403 from admin APIs
+- [x] Create an API key → send an alert with curl → incident appears for the paged engineer; wrong key returns 401; repeated `idempotencyKey` returns the same incident
 
 ### Bugs found and fixed
 | Bug | Cause | Fix |
@@ -309,6 +319,7 @@ CI runs the server tests, the idempotency check and the client build on every pu
 | Escalation used the raw, unvalidated `firedAt` | Input passed through before validation | Uses the validated date |
 | The idempotency check could pass by luck | Requests didn't truly overlap | Open connections first; repeat 5 bursts of 10 |
 | CI would fail on Linux | Lockfile listed only the Windows build of a Jest dependency | Added the other platform entries |
+| Test runs failed partway on a nearly full disk | Several in-memory MongoDB servers started at once | Run suites one at a time (`--runInBand`) and document the disk requirement |
 
 ---
 
@@ -317,18 +328,19 @@ CI runs the server tests, the idempotency check and the client build on every pu
 - All scheduling is in UTC; members' timezones are stored but not used for display
 - Fairness scores cover all time (no "last 30 days" filter yet), and the swap suggestion does not check skills
 - Temporary passwords cannot be changed yet
-- Notifications are in-app only (no email, SMS or phone)
+- Notifications are in-app only (no email, SMS or phone), and there are no outgoing webhooks: status changes are visible in the app, not pushed to the system that sent the alert
+- Integration API keys have no scopes or expiry; they can be revoked
 - Behind a reverse proxy, Express `trust proxy` must be set for per-client rate limits
 - No browser end-to-end tests yet; workflows are tested through the API
 - The JavaScript bundle is larger than ideal (no code-splitting yet)
 
-**Future work:** layered rotations, timezone-aware display, email/Slack notifications, API keys for monitoring integrations, Playwright E2E tests, Docker setup.
+**Future work:** layered rotations, timezone-aware display, email/Slack notifications, outgoing webhooks, scoped API keys, Playwright E2E tests, Docker setup.
 
 ---
 
 ## AI development experience (Code0)
 
-I used the **Code0 (CodeZero) VS Code extension** as my main development assistant. My workflow: I wrote a short, specific prompt; Code0 read the codebase, often proposed a plan or asked me questions where the spec was ambiguous; I made the decisions, reviewed every change, and verified it myself (running tests, hand-checking edge cases, testing in the browser) before committing. Approved Code0 plans are in [docs/code0](docs/code0).
+I used the **Code0 (CodeZero) VS Code extension** as my main development assistant for the core of the project. My workflow: I wrote a short, specific prompt; Code0 read the codebase, often proposed a plan or asked me questions where the spec was ambiguous; I made the decisions, reviewed every change, and verified it myself (running tests, hand-checking edge cases, testing in the browser) before committing. Approved Code0 plans are in [docs/code0](docs/code0).
 
 ### 1. Building the on-call resolver with boundary tests
 - **Task:** a pure function `whoIsOnCall({rotation, overrides}, atTime)` with daily/weekly rotations, half-open override intervals and a deterministic tie-break, plus Jest tests.
@@ -356,18 +368,21 @@ I used the **Code0 (CodeZero) VS Code extension** as my main development assista
 
 ### 5. Debugging the test database setup
 - **Task:** get the API tests running against an in-memory MongoDB.
-- **How Code0 helped:** when the disk filled up mid-task (ENOSPC), it **stopped and reported it** instead of working around it. It then traced a connection failure to a version mismatch between the default MongoDB 8.x test binary and the driver version Mongoose uses, and pinned the test server to 7.0.14.
-- **What I verified:** freed disk space, re-ran the suite, and kept CI on Ubuntu 22.04 because 7.0.14 has no build for 24.04.
+- **How Code0 helped:** when the disk filled up mid-task (ENOSPC), it **stopped and reported it** instead of working around it, and it traced a connection failure to a version mismatch between the default MongoDB 8.x test binary and the driver version Mongoose uses. The final fix to the Jest setup was completed with another assistant.
+- **What I verified:** freed disk space, re-ran the suite, and kept CI on Ubuntu 22.04 because MongoDB 7.0.14 has no build for 24.04.
 - **Outcome:** a reproducible test database for local runs and CI ([docs/code0/debugging.md](docs/code0/debugging.md)).
 
-**Also built with Code0:** the React client (pages, presets, verdict, gap warning, UI polish), the incidents feature and the seed data. Each has an approved plan in `docs/code0/`. After the Code0 monthly usage limit ran out near the end, I finished documentation tooling with another assistant, following the same review-and-verify process.
+**Built with Code0:** the scheduling engine and its tests, the REST API, the first React pages, game-day presets, the policy-comparison verdict, the gap warning, and the early incident workflow.
 
-**What I learned:** AI is most useful when the prompt is narrow and the code has tests to check it against. The most valuable moments were when Code0 asked a question or flagged a problem (empty models folder, full disk, a destructive seed) rather than silently guessing.
+**Built with other assistants:** after the Code0 monthly usage limit ran out, I used Codex and Claude Code for the later work: accounts and roles, team isolation, notifications, analytics, the setup and members pages, security hardening, the workflow tests, the screenshot tooling and the integration API. I followed the same process: short prompts, reading every diff, and checking with tests and the browser.
+
+**What I learned:** AI is most useful when the prompt is narrow and the code has tests to check it against. The most valuable moments were when the assistant asked a question or flagged a problem (empty models folder, full disk, a destructive seed) rather than silently guessing.
 
 ---
 
 ## Further documentation
 - [Product requirements](docs/PRD.md)
 - [Architecture decision records](docs/adr)
+- [Integration guide](docs/INTEGRATION.md)
 - [Code0 plans and debugging notes](docs/code0)
 - [Test output](docs/test-output.txt)
