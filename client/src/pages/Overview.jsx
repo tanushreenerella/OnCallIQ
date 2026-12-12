@@ -4,12 +4,14 @@ import {
   incidents as incidentsApi,
   members as membersApi,
   overrides as overridesApi,
+  rotations as rotationsApi,
   teams,
   getErrorMessage,
 } from '../api';
 import Loading from '../components/Loading';
 import Alert from '../components/Alert';
 import EmptyState from '../components/EmptyState';
+import MyShifts from '../components/MyShifts';
 import OnCallNow from '../components/OnCallNow';
 import WeekStrip from '../components/WeekStrip';
 import StatCard from '../components/StatCard';
@@ -22,6 +24,7 @@ export default function Overview() {
   const [members, setMembers] = useState(null);
   const [gapsCount, setGapsCount] = useState(null);
   const [overridesCount, setOverridesCount] = useState(null);
+  const [hasSchedule, setHasSchedule] = useState(false);
   const [activeIncidents, setActiveIncidents] = useState([]);
   const [slaBreachCount, setSlaBreachCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -36,8 +39,9 @@ export default function Overview() {
       overridesApi.list(),
       teams.getGaps(team._id, now.toISOString(), weekFromNow.toISOString()),
       user.role === 'admin' ? incidentsApi.list() : incidentsApi.mine(),
+      rotationsApi.list(),
     ])
-      .then(([memberList, overrideList, gapsResponse, incidentList]) => {
+      .then(([memberList, overrideList, gapsResponse, incidentList, rotationList]) => {
         setMembers(memberList.filter((m) => m.teamId === team._id));
 
         const teamOverrides = overrideList.filter((o) => o.teamId === team._id);
@@ -49,6 +53,8 @@ export default function Overview() {
           return from < windowEnd && to > windowStart;
         });
 
+        // Overrides alone can also put someone on call.
+        setHasSchedule(rotationList.length > 0 || teamOverrides.length > 0);
         setOverridesCount(overridesThisWeek.length);
         setGapsCount(gapsResponse.gaps.length);
         setActiveIncidents(
@@ -66,7 +72,7 @@ export default function Overview() {
   if (error) return <Alert message={error} />;
 
   if (members.length === 0) {
-    return <EmptyState message="This team has no members yet." />;
+    return <EmptyState message="This team has no members yet." needs="members" />;
   }
 
   const membersById = Object.fromEntries(members.map((m) => [m._id, m.name]));
@@ -92,9 +98,16 @@ export default function Overview() {
         )}
       </div>
 
-      <OnCallNow teamId={team._id} membersById={membersById} />
-      <h2 className="section-title">Next 7 days</h2>
-      <WeekStrip teamId={team._id} membersById={membersById} />
+      {hasSchedule ? (
+        <>
+          {user.role === 'engineer' && <MyShifts teamId={team._id} />}
+          <OnCallNow teamId={team._id} membersById={membersById} />
+          <h2 className="section-title">Next 7 days</h2>
+          <WeekStrip teamId={team._id} membersById={membersById} />
+        </>
+      ) : (
+        <EmptyState message="Nobody is on call yet." needs="a rotation" />
+      )}
     </div>
   );
 }

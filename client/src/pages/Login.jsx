@@ -28,8 +28,8 @@ export default function Login() {
     setError('');
     setSubmitting(true);
     try {
-      const user = await login({ email, password });
-      navigate(user.role === 'admin' ? '/' : '/incidents', { replace: true });
+      await login({ email, password });
+      navigate('/', { replace: true });
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {

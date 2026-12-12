@@ -1,5 +1,4 @@
-const { whoIsOnCall } = require('./resolver');
-const { rotationBreakpoints, overrideBreakpoints, periodMs } = require('./coverage');
+const { upcomingShifts } = require('./shifts');
 
 const WEIGHTS = Object.freeze({ night: 2, weekend: 1.5, critical: 2, escalated: 1.5 });
 
@@ -44,35 +43,6 @@ function fairnessScores(pages, members) {
   return [...rows.values()].sort((a, b) => b.score - a.score);
 }
 
-// First shift that starts after `now`, looking two full rotation cycles ahead.
-// A shift already in progress doesn't count, and a shift never runs past a
-// rotation handover.
-function nextShift(memberId, { rotation, overrides }, now) {
-  const from = new Date(now);
-  const start = new Date(rotation.startAt).getTime();
-  const period = periodMs(rotation.type);
-  const firstPeriod = Math.max(0, Math.ceil((from.getTime() - start) / period));
-  const to = new Date(start + (firstPeriod + 2 * rotation.memberOrder.length) * period);
-
-  const handovers = new Set(rotationBreakpoints(rotation, from, to));
-  const points = [
-    ...new Set([from.getTime(), to.getTime(), ...handovers, ...overrideBreakpoints(overrides, from, to)]),
-  ].sort((a, b) => a - b);
-
-  let shiftStart = null;
-  for (const point of points) {
-    const onCall = whoIsOnCall({ rotation, overrides }, new Date(point));
-    const isOn = point < to.getTime() && onCall != null && onCall.memberId === memberId;
-
-    if (shiftStart != null && (!isOn || handovers.has(point))) {
-      if (shiftStart > from.getTime()) return { from: new Date(shiftStart), to: new Date(point) };
-      shiftStart = null;
-    }
-    if (isOn && shiftStart == null) shiftStart = point;
-  }
-  return null;
-}
-
 function isFree(memberId, overrides, shift) {
   return !(overrides || []).some(
     (o) =>
@@ -94,7 +64,7 @@ function suggestSwap(scores, { rotation, overrides }, now) {
   if (inRotation.length < 2) return null;
 
   const [most] = inRotation;
-  const shift = nextShift(most.memberId, { rotation, overrides }, now);
+  const shift = upcomingShifts(most.memberId, { rotation, overrides }, now).find((s) => !s.inProgress);
   if (!shift) return null;
 
   const least = inRotation
@@ -102,7 +72,7 @@ function suggestSwap(scores, { rotation, overrides }, now) {
     .sort((a, b) => a.score - b.score)[0];
   if (!least) return null;
 
-  return { fromMemberId: most.memberId, toMemberId: least.memberId, ...shift };
+  return { fromMemberId: most.memberId, toMemberId: least.memberId, from: shift.from, to: shift.to };
 }
 
 module.exports = { fairnessScores, suggestSwap, WEIGHTS };

@@ -143,7 +143,7 @@ export default function Schedule() {
       {manageableMembers.length > 0 ? (
         <OverrideForm teamId={team._id} members={manageableMembers} onCreated={handleCreated} onError={setError} />
       ) : (
-        <EmptyState message="Add members to this team before creating overrides." />
+        <EmptyState message="Overrides need at least one team member." needs="members" />
       )}
     </div>
   );

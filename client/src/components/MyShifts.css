@@ -1,0 +1,21 @@
+.my-shifts {
+  margin-bottom: var(--space-4);
+}
+
+.my-shifts ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.my-shifts li {
+  padding: 8px 0;
+}
+
+.my-shifts li + li {
+  border-top: 1px solid var(--border);
+}
+
+.my-shifts strong {
+  color: var(--text-h);
+}

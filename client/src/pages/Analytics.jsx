@@ -38,8 +38,55 @@ function SwapCard({ swap, fairness }) {
   );
 }
 
+const WEIGHT_HINT =
+  'Each page counts 1, multiplied by 2 at night (22:00–06:00 UTC), 1.5 at the weekend (UTC), 2 if critical and 1.5 if escalated to the member.';
+
+function MyAnalytics({ team }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    teams.getMyAnalytics(team._id)
+      .then(setData)
+      .catch((err) => setError(getErrorMessage(err)));
+  }, [team._id]);
+
+  if (error) return <Alert message={error} />;
+  if (!data) return <Loading label="Loading your workload…" />;
+
+  const { workload } = data;
+  return (
+    <div className="analytics">
+      <h1>My workload</h1>
+      {workload.pages === 0 ? (
+        <EmptyState message="You haven’t been paged yet. Your workload appears after your first page." />
+      ) : (
+        <>
+          <div className="analytics-stats">
+            <StatCard label="Pages, all time" value={workload.pages} />
+            <StatCard label="Weighted load" value={formatNumber(workload.score)} />
+            <StatCard label="Your mean time to acknowledge" value={formatMtta(data.mttaMin)} />
+          </div>
+          <h2 className="section-title">Pages that count extra</h2>
+          <div className="analytics-stats">
+            <StatCard label="Night" value={workload.night} />
+            <StatCard label="Weekend" value={workload.weekend} />
+            <StatCard label="Critical" value={workload.critical} />
+            <StatCard label="Escalated to you" value={workload.escalated} />
+          </div>
+          <p className="analytics-hint">{WEIGHT_HINT}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function Analytics() {
-  const { team } = useOutletContext();
+  const { team, user } = useOutletContext();
+  return user.role === 'admin' ? <TeamAnalytics team={team} /> : <MyAnalytics team={team} />;
+}
+
+function TeamAnalytics({ team }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
 
@@ -85,10 +132,7 @@ export default function Analytics() {
           </div>
 
           <h2 className="section-title">Fairness</h2>
-          <p className="analytics-hint">
-            Each page counts 1, multiplied by 2 at night (22:00–06:00 UTC), 1.5 at the weekend (UTC),
-            2 if critical and 1.5 if escalated to the member.
-          </p>
+          <p className="analytics-hint">{WEIGHT_HINT}</p>
           <div className="card analytics-table-wrap">
             <table className="analytics-table">
               <thead>

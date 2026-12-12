@@ -58,6 +58,9 @@ test('an engineer can read but not write admin resources', async () => {
     expect((await engineer.agent.patch(`/api/${path}/${service._id}`).send({})).status).toBe(403);
     expect((await engineer.agent.delete(`/api/${path}/${service._id}`)).status).toBe(403);
   }
+  for (const action of ['simulate', 'compare']) {
+    expect((await engineer.agent.post(`/api/teams/${a.user.teamId}/${action}`).send({})).status).toBe(403);
+  }
   expect((await a.agent.get(`/api/services/${service._id}`)).status).toBe(200);
 });
 

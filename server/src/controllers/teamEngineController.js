@@ -13,6 +13,7 @@ const { simulateAlerts, comparePolicies } = require('../engine/simulate');
 const { resolveTarget } = require('../engine/escalation');
 const { pickResponder } = require('../engine/routing');
 const { fairnessScores, suggestSwap } = require('../engine/fairness');
+const { upcomingShifts } = require('../engine/shifts');
 const { slaStatus, SLA_TARGETS } = require('../engine/sla');
 
 const {
@@ -90,17 +91,51 @@ function mttaMinutes(incidents) {
   return times.length ? times.reduce((sum, time) => sum + time, 0) / times.length : null;
 }
 
+async function loadIncidentHistory(teamId, now) {
+  // Escalations are applied lazily, so bring overdue incidents up to date first.
+  const due = await Incident.find({ teamId, status: 'triggered', escalateAt: { $lte: now } });
+  await Promise.all(due.map((incident) => advanceAndPersist(incident, now)));
+  return Incident.find({ teamId }).select('severity status firedAt events').lean();
+}
+
+async function getMyShifts(req, res, next) {
+  const team = await findOwnTeam(req);
+  if (!team) return next(notFound('Team not found'));
+  if (!req.user.memberId) return res.json({ shifts: [] });
+
+  const [rotation, overrides] = await Promise.all([
+    Rotation.findOne({ teamId: team._id }),
+    Override.find({ teamId: team._id }),
+  ]);
+  const shifts = upcomingShifts(
+    String(req.user.memberId),
+    { rotation: rotation && toEngineRotation(rotation), overrides: toEngineOverrides(overrides) },
+    new Date()
+  );
+  res.json({ shifts: shifts.slice(0, 3) });
+}
+
+// Only the caller's own numbers; nothing here reveals a teammate's load.
+async function getMyAnalytics(req, res, next) {
+  const team = await findOwnTeam(req);
+  if (!team) return next(notFound('Team not found'));
+  if (!req.user.memberId) return next(notFound('This account is not a team member'));
+
+  const incidents = await loadIncidentHistory(team._id, new Date());
+  const [workload] = fairnessScores(toEnginePages(incidents), [{ memberId: String(req.user.memberId) }]);
+  const acknowledgedByMe = incidents.filter(({ events }) =>
+    events.some((event) => event.type === 'acknowledged' && String(event.actor) === String(req.user._id))
+  );
+  res.json({ workload, mttaMin: mttaMinutes(acknowledgedByMe) });
+}
+
 async function getAnalytics(req, res, next) {
   const team = await findOwnTeam(req);
   if (!team) return next(notFound('Team not found'));
 
   const now = new Date();
-  // Escalations are applied lazily, so bring overdue incidents up to date first.
-  const due = await Incident.find({ teamId: team._id, status: 'triggered', escalateAt: { $lte: now } });
-  await Promise.all(due.map((incident) => advanceAndPersist(incident, now)));
-
-  const [incidents, members, rotation, overrides] = await Promise.all([
-    Incident.find({ teamId: team._id }).select('severity status firedAt events').lean(),
+  const incidents = await loadIncidentHistory(team._id, now);
+  const [members, rotation, overrides] = await Promise.all([
     Member.find({ teamId: team._id }),
     Rotation.findOne({ teamId: team._id }),
     Override.find({ teamId: team._id }),
@@ -273,4 +308,4 @@ async function createAlert(req, res, next) {
   res.status(200).json(incident);
 }
 
-module.exports = { getOncall, getGaps, getAnalytics, simulate, compare, createAlert };
+module.exports = { getOncall, getGaps, getAnalytics, getMyAnalytics, getMyShifts, simulate, compare, createAlert };

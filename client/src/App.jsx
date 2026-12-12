@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useOutletContext } from 'react-router-dom';
 import { teams, getErrorMessage } from './api';
 import { useAuth } from './context/AuthContext';
 import Layout from './components/Layout';
@@ -18,8 +18,11 @@ import Compare from './pages/Compare';
 import Gaps from './pages/Gaps';
 import Incidents from './pages/Incidents';
 
-function homePath(user) {
-  return user.role === 'admin' ? '/' : '/incidents';
+// Sends engineers to Overview. The API enforces roles as well; this only keeps
+// them off pages they can't use.
+function AdminOnly() {
+  const context = useOutletContext();
+  return context.user.role === 'admin' ? <Outlet context={context} /> : <Navigate to="/" replace />;
 }
 
 function AuthenticatedApp({ user }) {
@@ -41,31 +44,19 @@ function AuthenticatedApp({ user }) {
 
   return (
     <Routes>
-      <Route path="/login" element={<Navigate to={homePath(user)} replace />} />
       <Route path="/" element={<Layout team={team} user={user} />}>
-        <Route index element={user.role === 'admin' ? <Overview /> : <Navigate to="/incidents" replace />} />
-        <Route
-          path="overview"
-          element={user.role === 'engineer' ? <Overview /> : <Navigate to="/" replace />}
-        />
-        <Route
-          path="members"
-          element={user.role === 'admin' ? <Members /> : <Navigate to="/incidents" replace />}
-        />
-        <Route
-          path="setup"
-          element={user.role === 'admin' ? <Setup /> : <Navigate to="/incidents" replace />}
-        />
-        <Route path="analytics" element={<Analytics />} />
-        <Route path="schedule" element={<Schedule />} />
-        <Route path="simulator" element={<Simulator />} />
-        <Route path="compare" element={<Compare />} />
-        <Route
-          path="gaps"
-          element={user.role === 'admin' ? <Gaps /> : <Navigate to="/incidents" replace />}
-        />
+        <Route index element={<Overview />} />
         <Route path="incidents" element={<Incidents />} />
-        <Route path="*" element={<Navigate to={homePath(user)} replace />} />
+        <Route path="schedule" element={<Schedule />} />
+        <Route path="analytics" element={<Analytics />} />
+        <Route element={<AdminOnly />}>
+          <Route path="gaps" element={<Gaps />} />
+          <Route path="simulator" element={<Simulator />} />
+          <Route path="compare" element={<Compare />} />
+          <Route path="setup" element={<Setup />} />
+          <Route path="members" element={<Members />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
   );

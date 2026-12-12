@@ -54,7 +54,7 @@ test('summarises stored incidents, including an escalation that is due but not y
       events: [
         { type: 'triggered', at: firedAt },
         { type: 'assigned', at: firedAt, note: a },
-        ...events.map(([type, min, note]) => ({ type, at: new Date(firedAt.getTime() + min * MIN), note })),
+        ...events.map(([type, min, note, actor]) => ({ type, at: new Date(firedAt.getTime() + min * MIN), note, actor })),
       ],
       ...extra,
     };
@@ -62,7 +62,7 @@ test('summarises stored incidents, including an escalation that is due but not y
   // 2026-01-05 is a Monday.
   await Incident.create([
     // Night + critical = 4; acknowledged after 4 min, inside the 5 min target.
-    incident('1', '2026-01-05T23:00:00Z', 'critical', { status: 'acknowledged' }, [['acknowledged', 4]]),
+    incident('1', '2026-01-05T23:00:00Z', 'critical', { status: 'acknowledged' }, [['acknowledged', 4, null, alice.user.id]]),
     // Weekday = 1; acknowledged after 20 min, past the 15 min target.
     incident('2', '2026-01-06T12:00:00Z', 'high', { status: 'resolved' }, [['acknowledged', 20], ['resolved', 30]]),
     // Weekday = 1 for Alice; its escalation to Bob (1.5) is overdue. Low severity has no SLA target.
@@ -73,7 +73,7 @@ test('summarises stored incidents, including an escalation that is due but not y
     }),
   ]);
 
-  const res = await bob.agent.get(path);
+  const res = await admin.agent.get(path);
   expect(res.status).toBe(200);
   expect(res.body).toMatchObject({
     totalIncidents: 3,
@@ -90,7 +90,30 @@ test('summarises stored incidents, including an escalation that is due but not y
   expect(res.body.fairness.map((row) => [row.name, row.score])).toEqual([['Alice', 6], ['Bob', 1.5], ['Admin', 0]]);
 });
 
+test('engineers get 403 for team analytics and only their own numbers from /mine', async () => {
+  expect((await alice.agent.get(path)).status).toBe(403);
+  const mine = await alice.agent.get(`${path}/mine`);
+  expect(mine.status).toBe(200);
+  expect(mine.body).toEqual({
+    // Alice acknowledged only the first incident herself, after 4 minutes.
+    mttaMin: 4,
+    workload: {
+      memberId: alice.user.memberId, pages: 3, night: 1, weekend: 0, critical: 1, escalated: 0, score: 6,
+    },
+  });
+  expect((await bob.agent.get(`${path}/mine`)).body).toMatchObject({ mttaMin: null, workload: { score: 1.5 } });
+});
+
+test('/shifts/mine lists the caller\'s next three shifts, the current one first', async () => {
+  const { shifts } = (await alice.agent.get(path.replace('analytics', 'shifts/mine'))).body;
+  expect(shifts.map((shift) => shift.inProgress)).toEqual([true, false, false]);
+  const bobs = (await bob.agent.get(path.replace('analytics', 'shifts/mine'))).body.shifts;
+  expect(bobs[0]).toEqual({ from: shifts[0].to, to: shifts[1].from, inProgress: false });
+});
+
 test("another team's analytics are a 404", async () => {
   const other = await signup('other@example.com', 'Other');
-  expect((await other.agent.get(path)).status).toBe(404);
+  for (const url of [path, `${path}/mine`, path.replace('analytics', 'shifts/mine')]) {
+    expect((await other.agent.get(url)).status).toBe(404);
+  }
 });

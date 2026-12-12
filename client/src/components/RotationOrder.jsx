@@ -3,7 +3,7 @@ import { formatDateTime } from '../utils/format';
 
 export default function RotationOrder({ rotation, membersById }) {
   if (!rotation) {
-    return <EmptyState message="No rotation configured for this team." />;
+    return <EmptyState message="No rotation configured for this team." needs="a rotation" />;
   }
 
   return (

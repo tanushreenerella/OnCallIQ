@@ -29,6 +29,8 @@ export const teams = {
     api.get(`/teams/${teamId}/oncall`, { params: { at } }).then((res) => res.data),
   getGaps: (teamId, from, to) =>
     api.get(`/teams/${teamId}/gaps`, { params: { from, to } }).then((res) => res.data),
+  getMyShifts: (teamId) => api.get(`/teams/${teamId}/shifts/mine`).then((res) => res.data),
+  getMyAnalytics: (teamId) => api.get(`/teams/${teamId}/analytics/mine`).then((res) => res.data),
   getAnalytics: (teamId) => api.get(`/teams/${teamId}/analytics`).then((res) => res.data),
   simulate: (teamId, body) =>
     api.post(`/teams/${teamId}/simulate`, body).then((res) => res.data),

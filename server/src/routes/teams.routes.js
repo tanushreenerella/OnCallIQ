@@ -18,9 +18,11 @@ router.delete('/:id', requireRole('admin'), controller.remove);
 
 router.get('/:id/oncall', validate(engineValidator.oncallQuery, 'query'), engineController.getOncall);
 router.get('/:id/gaps', validate(engineValidator.gapsQuery, 'query'), engineController.getGaps);
-router.get('/:id/analytics', engineController.getAnalytics);
-router.post('/:id/simulate', validate(engineValidator.simulateBody), engineController.simulate);
-router.post('/:id/compare', validate(engineValidator.compareBody), engineController.compare);
+router.get('/:id/shifts/mine', engineController.getMyShifts);
+router.get('/:id/analytics', requireRole('admin'), engineController.getAnalytics);
+router.get('/:id/analytics/mine', engineController.getMyAnalytics);
+router.post('/:id/simulate', requireRole('admin'), validate(engineValidator.simulateBody), engineController.simulate);
+router.post('/:id/compare', requireRole('admin'), validate(engineValidator.compareBody), engineController.compare);
 router.post('/:id/alerts', requireRole('admin'), incidentRateLimit, validate(incidentValidator.alertCreate), engineController.createAlert);
 
 module.exports = router;

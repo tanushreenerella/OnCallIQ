@@ -198,7 +198,10 @@ export default function Incidents() {
       )}
 
       {incidentsList && incidentsList.length === 0 ? (
-        <EmptyState message="No incidents yet." />
+        <EmptyState
+          message={isAdmin ? 'No incidents yet.' : 'You haven’t been paged for any incidents.'}
+          needs={services?.length === 0 ? 'services' : undefined}
+        />
       ) : (
         <div className="incidents-list">
           {(incidentsList || []).map((incident) => {

@@ -78,7 +78,7 @@ export default function Compare() {
   if (error && !services) return <Alert message={error} />;
 
   if (services.length === 0) {
-    return <EmptyState message="Add a service to this team before comparing policies." />;
+    return <EmptyState message="Comparing policies needs at least one service." needs="services" />;
   }
 
   function policyVersion(id) {
@@ -101,7 +101,7 @@ export default function Compare() {
       {members.length > 0 ? (
         <ResponseDelays members={members} delays={responseDelays} onChange={setResponseDelays} />
       ) : (
-        <EmptyState message="This team has no members yet." />
+        <EmptyState message="This team has no members yet." needs="members" />
       )}
 
       <h2 className="section-title">Policies</h2>
@@ -129,7 +129,7 @@ export default function Compare() {
           </label>
         </div>
       ) : (
-        <EmptyState message="This team has no escalation policies yet." />
+        <EmptyState message="This team has no escalation policies yet." needs="escalation policies" />
       )}
 
       <div className="compare-run">

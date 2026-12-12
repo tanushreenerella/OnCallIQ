@@ -10,21 +10,19 @@ export default function Layout({ team, user }) {
   const navItems = isAdmin
     ? [
         { to: '/', label: 'Overview', end: true },
+        { to: '/incidents', label: 'Incidents' },
         { to: '/schedule', label: 'Schedule' },
-        { to: '/members', label: 'Members' },
-        { to: '/setup', label: 'Setup' },
         { to: '/gaps', label: 'Gaps' },
         { to: '/simulator', label: 'Simulator' },
         { to: '/compare', label: 'Compare' },
-        { to: '/incidents', label: 'Incidents' },
         { to: '/analytics', label: 'Analytics' },
+        { to: '/setup', label: 'Setup' },
+        { to: '/members', label: 'Members' },
       ]
     : [
+        { to: '/', label: 'Overview', end: true },
         { to: '/incidents', label: 'My Incidents' },
-        { to: '/simulator', label: 'Simulator' },
-        { to: '/compare', label: 'Compare' },
         { to: '/schedule', label: 'Schedule' },
-        { to: '/overview', label: 'Overview' },
         { to: '/analytics', label: 'Analytics' },
       ];
 

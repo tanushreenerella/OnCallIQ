@@ -103,7 +103,7 @@ export default function Simulator() {
   if (error && !services) return <Alert message={error} />;
 
   if (services.length === 0) {
-    return <EmptyState message="Add a service to this team before simulating alerts." />;
+    return <EmptyState message="Simulating alerts needs at least one service." needs="services" />;
   }
 
   const servicesById = Object.fromEntries(services.map((s) => [s._id, s.name]));
@@ -138,7 +138,7 @@ export default function Simulator() {
       {members.length > 0 ? (
         <ResponseDelays members={members} delays={responseDelays} onChange={setResponseDelays} />
       ) : (
-        <EmptyState message="This team has no members yet." />
+        <EmptyState message="This team has no members yet." needs="members" />
       )}
 
       <h2 className="section-title">Policy</h2>
@@ -156,7 +156,7 @@ export default function Simulator() {
           </label>
         </div>
       ) : (
-        <EmptyState message="This team has no escalation policies yet." />
+        <EmptyState message="This team has no escalation policies yet." needs="escalation policies" />
       )}
 
       <div className="simulator-run">
