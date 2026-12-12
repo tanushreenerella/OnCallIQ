@@ -10,5 +10,6 @@ router.use('/overrides', require('./overrides.routes'));
 router.use('/policies', require('./policies.routes'));
 router.use('/incidents', require('./incidents.routes'));
 router.use('/notifications', require('./notifications.routes'));
+router.use('/integrations', require('./integrations.routes'));
 
 module.exports = router;

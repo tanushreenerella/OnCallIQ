@@ -63,3 +63,9 @@ export const notifications = {
   markRead: (notificationIds) =>
     api.post('/notifications/read', { notificationIds }).then((res) => res.data),
 };
+
+export const integrations = {
+  listKeys: () => api.get('/integrations/keys').then((res) => res.data),
+  createKey: (body) => api.post('/integrations/keys', body).then((res) => res.data),
+  revokeKey: (id) => api.delete(`/integrations/keys/${id}`).then((res) => res.data),
+};

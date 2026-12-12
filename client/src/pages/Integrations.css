@@ -1,0 +1,22 @@
+.integrations-intro { margin: -12px 0 var(--space-4); color: var(--text-muted); font-size: 13px; }
+.integration-create-card { margin-bottom: var(--space-5); padding: 20px; }
+.integration-create-card h2,.integration-keys-section h2 { display:flex; align-items:center; gap:8px; margin:0 0 14px; color:var(--text-h); font-size:16px; }
+.integration-create-form { display:grid; grid-template-columns:minmax(180px,1fr) minmax(180px,.7fr) auto; align-items:end; gap:12px; }
+.integration-create-form label { display:grid; gap:6px; color:var(--text-muted); font-size:12px; }
+.integration-create-form input,.integration-create-form select { width:100%; min-height:40px; padding:8px 10px; border:1px solid var(--border); border-radius:7px; background:#fff; color:var(--text-h); font:inherit; }
+.integration-created { margin-bottom:var(--space-4); padding:18px 20px; border-color:#c7c3f4; }
+.integration-created-heading { display:flex; align-items:center; gap:8px; color:var(--text-h); }
+.integration-created-heading svg { color:var(--accent); }
+.integration-created p { margin:7px 0 12px; color:var(--text-muted); font-size:13px; }
+.integration-key-value { display:block; overflow-wrap:anywhere; margin-bottom:12px; padding:12px; border:1px solid var(--border); border-radius:7px; background:#f8f9fc; color:var(--text-h); font-size:12px; }
+.integration-created .button { display:inline-flex; align-items:center; gap:7px; }
+.integration-keys-section { margin-top:var(--space-5); }
+.integration-key-list { display:grid; gap:10px; }
+.integration-key-card { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 20px; }
+.integration-key-details { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; min-width:0; }
+.integration-key-details strong { color:var(--text-h); }
+.integration-key-details > span:not(.integration-environment) { color:var(--text-muted); font-size:12px; }
+.integration-environment { padding:3px 8px; border-radius:999px; background:#f2f4f7; color:#667085; font-size:10px; font-weight:700; text-transform:uppercase; }
+.integration-environment-sandbox { background:#fff4db; color:#9a6700; }
+.integration-key-card .button-danger { display:inline-flex; align-items:center; gap:6px; flex-shrink:0; }
+@media (max-width:680px) { .integration-create-form { grid-template-columns:1fr; } .integration-key-card { align-items:flex-start; flex-direction:column; } }

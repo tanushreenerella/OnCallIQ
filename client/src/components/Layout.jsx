@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Activity, BarChart3, CalendarDays, ChartNoAxesCombined, CircleAlert, ClipboardList, Gauge, LayoutDashboard, LogOut, Settings2, Users, Siren, ChevronDown } from 'lucide-react';
+import { Activity, BarChart3, CalendarDays, ChartNoAxesCombined, CircleAlert, ClipboardList, Gauge, LayoutDashboard, LogOut, Settings2, Users, Siren, ChevronDown, KeyRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { members as membersApi, teams } from '../api';
 import NotificationBell from './NotificationBell';
 import Avatar from './Avatar';
 import './Layout.css';
 
-const navIcons = { Overview: LayoutDashboard, Incidents: Siren, 'My Incidents': Siren, Schedule: CalendarDays, Gaps: CircleAlert, Simulator: Gauge, Compare: ChartNoAxesCombined, Analytics: BarChart3, Setup: Settings2, Members: Users };
+const navIcons = { Overview: LayoutDashboard, Incidents: Siren, 'My Incidents': Siren, Schedule: CalendarDays, Gaps: CircleAlert, Simulator: Gauge, Compare: ChartNoAxesCombined, Analytics: BarChart3, Setup: Settings2, Members: Users, Integrations: KeyRound };
 const pageInfo = {
   '/': ['Overview', 'Your team’s coverage and response health at a glance.'],
   '/incidents': ['Incidents', 'Track active alerts, ownership, and response progress.'],
@@ -18,6 +18,7 @@ const pageInfo = {
   '/analytics': ['Analytics', 'Review workload and response patterns.'],
   '/setup': ['Setup', 'Configure services, rotations, and escalation policies.'],
   '/members': ['Members', 'Manage the people on your team.'],
+  '/integrations': ['Integrations', 'Send alerts into OnCallIQ from your monitoring tools.'],
 };
 
 export default function Layout({ team, user }) {
@@ -28,7 +29,7 @@ export default function Layout({ team, user }) {
   const [onCall, setOnCall] = useState({ name: 'Checking', active: false });
   const isAdmin = user.role === 'admin';
   const navItems = isAdmin
-    ? [['/', 'Overview', true], ['/incidents', 'Incidents'], ['/schedule', 'Schedule'], ['/gaps', 'Gaps'], ['/simulator', 'Simulator'], ['/compare', 'Compare'], ['/analytics', 'Analytics'], ['/setup', 'Setup'], ['/members', 'Members']]
+    ? [['/', 'Overview', true], ['/incidents', 'Incidents'], ['/schedule', 'Schedule'], ['/gaps', 'Gaps'], ['/simulator', 'Simulator'], ['/compare', 'Compare'], ['/analytics', 'Analytics'], ['/setup', 'Setup'], ['/members', 'Members'], ['/integrations', 'Integrations']]
     : [['/', 'Overview', true], ['/incidents', 'My Incidents'], ['/schedule', 'Schedule'], ['/analytics', 'Analytics']];
   const [routeTitle, description] = pageInfo[location.pathname] || pageInfo['/'];
   const title = location.pathname === '/incidents' && !isAdmin ? 'My Incidents' : routeTitle;

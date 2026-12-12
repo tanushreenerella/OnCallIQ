@@ -29,6 +29,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/auth', require('./routes/auth.routes'));
+app.use('/api/integrations/v1', require('./routes/integrationInbound.routes'));
 app.use('/api', authenticate, require('./routes'));
 
 app.use((req, res) => {

@@ -17,6 +17,7 @@ import Simulator from './pages/Simulator';
 import Compare from './pages/Compare';
 import Gaps from './pages/Gaps';
 import Incidents from './pages/Incidents';
+import Integrations from './pages/Integrations';
 
 // Sends engineers to Overview. The API enforces roles as well; this only keeps
 // them off pages they can't use.
@@ -55,6 +56,7 @@ function AuthenticatedApp({ user }) {
           <Route path="compare" element={<Compare />} />
           <Route path="setup" element={<Setup />} />
           <Route path="members" element={<Members />} />
+          <Route path="integrations" element={<Integrations />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

@@ -11,6 +11,7 @@ const EscalationPolicy = require('./models/EscalationPolicy');
 const User = require('./models/User');
 const Incident = require('./models/Incident');
 const Notification = require('./models/Notification');
+const IntegrationKey = require('./models/IntegrationKey');
 const { buildDemoIncidents } = require('./services/demoIncidents');
 const { DEMO_EMAILS, DEMO_PASSWORD, isDemoMode } = require('./config/demo');
 
@@ -31,6 +32,7 @@ async function removeDemoTeam() {
   const userIds = await User.distinct('_id', inTeam);
 
   await Notification.deleteMany({ userId: { $in: userIds } });
+  await IntegrationKey.deleteMany(inTeam);
   await Service.deleteMany({ ownerTeamId: { $in: teamIds } });
   await Promise.all([Incident, Override, Rotation, EscalationPolicy, Member].map((Model) => Model.deleteMany(inTeam)));
   await Team.deleteMany({ _id: { $in: teamIds } });

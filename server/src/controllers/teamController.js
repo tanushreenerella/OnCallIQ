@@ -1,5 +1,6 @@
 const Team = require('../models/Team');
 const Member = require('../models/Member');
+const IntegrationKey = require('../models/IntegrationKey');
 const { notFound } = require('../utils/httpErrors');
 const { allInTeam } = require('../utils/teamScope');
 const pagination = require('../utils/pagination');
@@ -38,6 +39,7 @@ async function update(req, res, next) {
 async function remove(req, res, next) {
   const team = await Team.findOneAndDelete(ownTeam(req));
   if (!team) return next(notFound('Team not found'));
+  await IntegrationKey.deleteMany({ teamId: team._id });
   res.status(204).end();
 }
 

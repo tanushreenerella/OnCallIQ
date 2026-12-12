@@ -1,12 +1,12 @@
 const Team = require('../models/Team');
+const Service = require('../models/Service');
 const Rotation = require('../models/Rotation');
 const Override = require('../models/Override');
 const Member = require('../models/Member');
-const Service = require('../models/Service');
 const EscalationPolicy = require('../models/EscalationPolicy');
 const Incident = require('../models/Incident');
-const { newIncidentFields } = require('../services/incidentFactory');
-const { advanceAndPersist, notifyMember } = require('../services/incidentAdvancement');
+const { advanceAndPersist } = require('../services/incidentAdvancement');
+const { createIncidentForAlert } = require('../services/alertIntake');
 
 const { whoIsOnCall } = require('../engine/resolver');
 const { findCoverageGaps } = require('../engine/coverage');
@@ -221,51 +221,12 @@ async function createAlert(req, res, next) {
   const service = await Service.findOne({ _id: req.body.serviceId, ownerTeamId: team._id });
   if (!service) return next(notFound('Service not found for team'));
 
-  const rotation = await Rotation.findOne({ teamId: team._id });
-  const overrides = await Override.find({ teamId: team._id });
-  const members = await Member.find({ teamId: team._id });
-  const policy = await EscalationPolicy.findOne({ teamId: team._id }).sort({ version: -1 });
-  const fields = newIncidentFields({
-    team,
-    service,
-    members,
-    rotation,
-    overrides,
-    policy,
+  const { incident } = await createIncidentForAlert({
+    team, service,
     severity: req.body.severity,
     idempotencyKey: req.body.idempotencyKey,
     firedAt: new Date(),
   });
-  const { assignedTo } = fields;
-
-  const incidentKey = { teamId: team._id, idempotencyKey: req.body.idempotencyKey };
-  let incident = await Incident.findOne(incidentKey);
-  let created = false;
-  if (!incident) {
-    try {
-      incident = await Incident.create(fields);
-      created = true;
-    } catch (err) {
-      if (err.code !== 11000) throw err;
-      incident = await Incident.findOne(incidentKey);
-    }
-  }
-
-  if (created && assignedTo) {
-    try {
-      await notifyMember(
-        assignedTo,
-        team._id,
-        incident._id,
-        'assigned',
-        `${service.name} incident assigned to you.`
-      );
-    } catch (err) {
-      console.error('Failed to notify assigned incident recipient', err);
-    }
-  }
-
-  incident.events.sort((a, b) => new Date(a.at) - new Date(b.at));
   res.status(200).json(incident);
 }
 

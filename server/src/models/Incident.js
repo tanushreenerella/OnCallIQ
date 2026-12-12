@@ -17,6 +17,9 @@ const incidentSchema = new mongoose.Schema(
     policyId: { type: mongoose.Schema.Types.ObjectId, ref: 'EscalationPolicy', default: null },
     idempotencyKey: { type: String, required: true },
     severity: { type: String, enum: ['low', 'medium', 'high', 'critical'], required: true },
+    title: { type: String, default: undefined },
+    metadata: { type: mongoose.Schema.Types.Mixed, default: undefined },
+    source: { type: String, enum: ['sandbox', 'api'], default: undefined },
     status: {
       type: String,
       enum: ['triggered', 'acknowledged', 'resolved'],
