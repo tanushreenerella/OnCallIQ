@@ -133,6 +133,7 @@ async function createAlert(req, res, next) {
   const rotation = await Rotation.findOne({ teamId: team._id });
   const overrides = await Override.find({ teamId: team._id });
   const members = await Member.find({ teamId: team._id });
+  const firedAt = new Date();
 
   let assignedTo = null;
   if (rotation) {
@@ -143,7 +144,7 @@ async function createAlert(req, res, next) {
         rotation: toEngineRotation(rotation),
         overrides: toEngineOverrides(overrides),
       },
-      req.body.firedAt
+      firedAt
     );
     assignedTo = responder ? responder.memberId : null;
   }
@@ -158,10 +159,10 @@ async function createAlert(req, res, next) {
           serviceId: service._id,
           idempotencyKey: req.body.idempotencyKey,
           severity: req.body.severity,
-          firedAt: req.body.firedAt,
+          firedAt,
           status: 'triggered',
           assignedTo,
-          events: [{ type: 'triggered', memberId: assignedTo, at: req.body.firedAt }],
+          events: [{ type: 'triggered', memberId: assignedTo, at: firedAt }],
         },
       },
       { upsert: true, new: true }
@@ -174,6 +175,7 @@ async function createAlert(req, res, next) {
     }
   }
 
+  incident.events.sort((a, b) => new Date(a.at) - new Date(b.at));
   res.status(200).json(incident);
 }
 

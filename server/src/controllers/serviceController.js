@@ -1,8 +1,10 @@
 const Service = require('../models/Service');
 const { notFound } = require('../utils/httpErrors');
+const pagination = require('../utils/pagination');
 
 async function list(req, res) {
-  const services = await Service.find();
+  const { skip, limit } = pagination(req.query);
+  const services = await Service.find().skip(skip).limit(limit);
   res.json(services);
 }
 

@@ -28,5 +28,6 @@ const incidentSchema = new mongoose.Schema(
 );
 
 incidentSchema.index({ teamId: 1, idempotencyKey: 1 }, { unique: true });
+incidentSchema.index({ teamId: 1, status: 1, firedAt: 1 });
 
 module.exports = mongoose.model('Incident', incidentSchema);

@@ -20,4 +20,6 @@ const overrideSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+overrideSchema.index({ teamId: 1, from: 1, to: 1 });
+
 module.exports = mongoose.model('Override', overrideSchema);

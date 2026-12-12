@@ -1,8 +1,10 @@
 const EscalationPolicy = require('../models/EscalationPolicy');
 const { notFound } = require('../utils/httpErrors');
+const pagination = require('../utils/pagination');
 
 async function list(req, res) {
-  const policies = await EscalationPolicy.find();
+  const { skip, limit } = pagination(req.query);
+  const policies = await EscalationPolicy.find().skip(skip).limit(limit);
   res.json(policies);
 }
 

@@ -1,8 +1,10 @@
 const Override = require('../models/Override');
 const { notFound } = require('../utils/httpErrors');
+const pagination = require('../utils/pagination');
 
 async function list(req, res) {
-  const overrides = await Override.find();
+  const { skip, limit } = pagination(req.query);
+  const overrides = await Override.find().skip(skip).limit(limit);
   res.json(overrides);
 }
 

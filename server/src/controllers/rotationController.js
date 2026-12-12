@@ -1,8 +1,10 @@
 const Rotation = require('../models/Rotation');
 const { notFound, conflict } = require('../utils/httpErrors');
+const pagination = require('../utils/pagination');
 
 async function list(req, res) {
-  const rotations = await Rotation.find();
+  const { skip, limit } = pagination(req.query);
+  const rotations = await Rotation.find().skip(skip).limit(limit);
   res.json(rotations);
 }
 

@@ -1,8 +1,10 @@
 const Team = require('../models/Team');
 const { notFound } = require('../utils/httpErrors');
+const pagination = require('../utils/pagination');
 
 async function list(req, res) {
-  const teams = await Team.find();
+  const { skip, limit } = pagination(req.query);
+  const teams = await Team.find().skip(skip).limit(limit);
   res.json(teams);
 }
 

@@ -1,8 +1,10 @@
 const Member = require('../models/Member');
 const { notFound } = require('../utils/httpErrors');
+const pagination = require('../utils/pagination');
 
 async function list(req, res) {
-  const members = await Member.find();
+  const { skip, limit } = pagination(req.query);
+  const members = await Member.find().skip(skip).limit(limit);
   res.json(members);
 }
 
