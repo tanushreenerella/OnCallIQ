@@ -1,0 +1,7 @@
+﻿{
+  "name": "oncalliq-screenshots",
+  "private": true,
+  "type": "module",
+  "scripts": { "capture": "node run.mjs" },
+  "devDependencies": { "playwright": "^1.57.0" }
+}
