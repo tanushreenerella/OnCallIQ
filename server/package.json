@@ -6,7 +6,8 @@
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "seed": "node src/seed.js",
-    "test": "jest"
+    "test": "jest --coverage",
+    "verify:idempotency": "node scripts/verify-idempotency.js"
   },
   "keywords": [],
   "author": "",
@@ -28,12 +29,27 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "fast-check": "^4.11.0",
     "jest": "^30.5.2",
     "mongodb-memory-server": "^12.0.0",
     "nodemon": "^3.1.14",
     "supertest": "^7.3.2"
   },
   "jest": {
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "collectCoverageFrom": [
+      "src/engine/**/*.js"
+    ],
+    "coverageReporters": [
+      "text"
+    ],
+    "coverageThreshold": {
+      "./src/engine/": {
+        "statements": 80,
+        "branches": 80,
+        "functions": 80,
+        "lines": 80
+      }
+    }
   }
 }
