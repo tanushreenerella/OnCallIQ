@@ -103,3 +103,10 @@
   max-width: 960px;
   background: var(--bg);
 }
+
+.content-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 38px;
+  margin-bottom: 8px;
+}

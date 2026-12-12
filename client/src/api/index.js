@@ -50,3 +50,9 @@ export const incidents = {
   resolve: (id) => api.post(`/incidents/${id}/resolve`).then((res) => res.data),
   addNote: (id, text) => api.post(`/incidents/${id}/notes`, { text }).then((res) => res.data),
 };
+
+export const notifications = {
+  unread: () => api.get('/notifications', { params: { unread: true } }).then((res) => res.data),
+  markRead: (notificationIds) =>
+    api.post('/notifications/read', { notificationIds }).then((res) => res.data),
+};

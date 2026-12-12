@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import NotificationBell from './NotificationBell';
 import './Layout.css';
 
 export default function Layout({ team, user }) {
@@ -51,6 +52,9 @@ export default function Layout({ team, user }) {
         </div>
       </aside>
       <main className="content">
+        <div className="content-toolbar">
+          <NotificationBell user={user} />
+        </div>
         <Outlet context={{ team, readOnly: !isAdmin, user }} />
       </main>
     </div>

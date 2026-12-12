@@ -5,6 +5,7 @@ const Member = require('../models/Member');
 const Service = require('../models/Service');
 const EscalationPolicy = require('../models/EscalationPolicy');
 const Incident = require('../models/Incident');
+const { notifyMember } = require('../services/incidentAdvancement');
 
 const { whoIsOnCall } = require('../engine/resolver');
 const { findCoverageGaps } = require('../engine/coverage');
@@ -170,36 +171,46 @@ async function createAlert(req, res, next) {
     events.push({ type: 'assigned', actor: null, at: firedAt, note: String(assignedTo) });
   }
 
-  let incident;
-  try {
-    incident = await Incident.findOneAndUpdate(
-      { teamId: team._id, idempotencyKey: req.body.idempotencyKey },
-      {
-        $setOnInsert: {
-          teamId: team._id,
-          serviceId: service._id,
-          policyId: policy ? policy._id : null,
-          idempotencyKey: req.body.idempotencyKey,
-          severity: req.body.severity,
-          firedAt,
-          status: 'triggered',
-          assignedTo,
-          level: 0,
-          escalateAt: policy && policy.levels[0]
-            ? new Date(firedAt.getTime() + policy.levels[0].timeoutMin * 60 * 1000)
-            : null,
-          pagedMemberIds: assignedTo ? [assignedTo] : [],
-          escalationTargets,
-          events,
-        },
-      },
-      { upsert: true, new: true }
-    );
-  } catch (err) {
-    if (err.code === 11000) {
-      incident = await Incident.findOne({ teamId: team._id, idempotencyKey: req.body.idempotencyKey });
-    } else {
-      throw err;
+  const incidentKey = { teamId: team._id, idempotencyKey: req.body.idempotencyKey };
+  let incident = await Incident.findOne(incidentKey);
+  let created = false;
+  if (!incident) {
+    try {
+      incident = await Incident.create({
+        teamId: team._id,
+        serviceId: service._id,
+        policyId: policy ? policy._id : null,
+        idempotencyKey: req.body.idempotencyKey,
+        severity: req.body.severity,
+        firedAt,
+        status: 'triggered',
+        assignedTo,
+        level: 0,
+        escalateAt: policy && policy.levels[0]
+          ? new Date(firedAt.getTime() + policy.levels[0].timeoutMin * 60 * 1000)
+          : null,
+        pagedMemberIds: assignedTo ? [assignedTo] : [],
+        escalationTargets,
+        events,
+      });
+      created = true;
+    } catch (err) {
+      if (err.code !== 11000) throw err;
+      incident = await Incident.findOne(incidentKey);
+    }
+  }
+
+  if (created && assignedTo) {
+    try {
+      await notifyMember(
+        assignedTo,
+        team._id,
+        incident._id,
+        'assigned',
+        `${service.name} incident assigned to you.`
+      );
+    } catch (err) {
+      console.error('Failed to notify assigned incident recipient', err);
     }
   }
 

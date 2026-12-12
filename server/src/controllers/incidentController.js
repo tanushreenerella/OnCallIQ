@@ -1,8 +1,8 @@
 const Incident = require('../models/Incident');
-const EscalationPolicy = require('../models/EscalationPolicy');
+const Notification = require('../models/Notification');
 const { notFound, conflict, httpError } = require('../utils/httpErrors');
 const pagination = require('../utils/pagination');
-const advanceIncident = require('../engine/advanceIncident');
+const { advanceAndPersist } = require('../services/incidentAdvancement');
 const { slaStatus, SLA_TARGETS } = require('../engine/sla');
 
 function presentIncident(incident) {
@@ -10,45 +10,6 @@ function presentIncident(incident) {
   response.events.sort((a, b) => new Date(a.at) - new Date(b.at));
   response.sla = slaStatus(response, SLA_TARGETS, new Date());
   return response;
-}
-
-async function loadPolicy(incident) {
-  if (incident.policyId) return EscalationPolicy.findById(incident.policyId);
-  return EscalationPolicy.findOne({ teamId: incident.teamId }).sort({ version: -1 });
-}
-
-async function advanceAndPersist(incident) {
-  let current = incident;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const policy = await loadPolicy(current);
-    const updated = advanceIncident(current, policy, new Date());
-    const oldEvents = current.events || [];
-    const changed =
-      updated.level !== current.level ||
-      String(updated.assignedTo || '') !== String(current.assignedTo || '') ||
-      String(updated.escalateAt || '') !== String(current.escalateAt || '') ||
-      updated.events.length !== oldEvents.length ||
-      updated.pagedMemberIds.length !== (current.pagedMemberIds || []).length;
-    if (!changed) return current;
-
-    const saved = await Incident.findOneAndUpdate(
-      { _id: current._id, status: current.status, level: current.level },
-      {
-        $set: {
-          assignedTo: updated.assignedTo,
-          level: updated.level,
-          escalateAt: updated.escalateAt,
-          pagedMemberIds: updated.pagedMemberIds,
-          events: updated.events,
-        },
-      },
-      { new: true, runValidators: true }
-    );
-    if (saved) return saved;
-    current = await Incident.findById(current._id);
-    if (!current) return null;
-  }
-  return current;
 }
 
 async function listForQuery(filter, req, res) {
@@ -149,4 +110,21 @@ async function addNote(req, res, next) {
   res.json(presentIncident(updated));
 }
 
-module.exports = { list, mine, getById, ack, resolve, addNote };
+async function listNotifications(req, res) {
+  const filter = { userId: req.user._id };
+  if (req.query.unread === 'true') filter.readAt = null;
+  const { skip, limit } = pagination(req.query);
+  const notifications = await Notification.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit);
+  res.json(notifications);
+}
+
+async function markNotificationsRead(req, res) {
+  const now = new Date();
+  const result = await Notification.updateMany(
+    { userId: req.user._id, _id: { $in: req.body.notificationIds }, readAt: null },
+    { $set: { readAt: now } }
+  );
+  res.json({ updated: result.modifiedCount });
+}
+
+module.exports = { list, mine, getById, ack, resolve, addNote, listNotifications, markNotificationsRead };
