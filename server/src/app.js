@@ -1,3 +1,4 @@
+const path = require('node:path');
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
@@ -7,6 +8,10 @@ const cookieParser = require('cookie-parser');
 const { authenticate } = require('./middleware/auth');
 
 const app = express();
+
+// The host's proxy terminates TLS. Trusting one hop gives rate limiting the
+// client's address instead of the proxy's.
+app.set('trust proxy', 1);
 
 app.use(helmet());
 app.use(cors({
@@ -31,6 +36,16 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', require('./routes/auth.routes'));
 app.use('/api/integrations/v1', require('./routes/integrationInbound.routes'));
 app.use('/api', authenticate, require('./routes'));
+
+// In production this server also serves the built client. Unknown paths get
+// index.html so client-side routes survive a refresh; API and Socket.IO paths don't.
+if (process.env.NODE_ENV === 'production') {
+  const clientDist = path.join(__dirname, '../../client/dist');
+  app.use(express.static(clientDist));
+  app.get(/^\/(?!(?:api|socket\.io)(?:\/|$))/i, (req, res) => {
+    res.sendFile('index.html', { root: clientDist });
+  });
+}
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' });
