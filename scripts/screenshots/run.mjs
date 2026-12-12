@@ -48,10 +48,11 @@ async function snap(page, name, fullPage = false) {
 }
 async function login(context, email) {
   const page = await pageTo(context, '/login');
-  await page.getByRole('button', { name: email.startsWith('admin') ? 'Admin' : 'Bob', exact: true }).click();
+  await page.locator('input[type="email"]').fill(email);
+  await page.locator('input[type="password"]').fill('demo1234');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.waitForURL(`${base}/`, { timeout: 20000 });
-  await page.getByText('On call now').waitFor({ timeout: 20000 });
+  await page.locator('.oncall-now-label').waitFor({ timeout: 20000 });
   return page;
 }
 async function fillOverride(page, from, to, memberName = 'Alice') {
@@ -75,8 +76,17 @@ try {
   process.stderr.write(seed.stderr || '');
   if (seed.status !== 0) throw new Error(`Demo seed failed with exit code ${seed.status}`);
 
-  start('server', process.execPath, ['src/server.js'], serverDir);
-  start('vite', 'npm', ['run', 'dev', '--', '--host', '127.0.0.1', '--port', '5173', '--strictPort'], clientDir);
+  // Reuse an already running API on the configured port (common during local
+  // review); otherwise start the planned child server and own its cleanup.
+  let apiReady = false;
+  try { await waitFor(`${api}/api/health`, 'API', 1500); apiReady = true; } catch {}
+  if (!apiReady) start('server', process.execPath, ['src/server.js'], serverDir);
+  // npm is installed as a Windows .cmd shim on this workspace, so invoke it
+  // through cmd.exe while retaining the plan's `npm run dev` startup. Reuse a
+  // reviewer's existing Vite process if the chosen dev URL is already live.
+  let viteReady = false;
+  try { await waitFor(base, 'Vite', 1500); viteReady = true; } catch {}
+  if (!viteReady) start('vite', process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', 'npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort'], clientDir);
   await Promise.all([waitFor(`${api}/api/health`, 'API'), waitFor(base, 'Vite')]);
 
   browser = await chromium.launch({ channel: 'msedge', headless: true });
@@ -104,12 +114,13 @@ try {
   page = await pageTo(adminContext, '/simulator');
   await page.getByRole('heading', { name: 'Simulator' }).waitFor();
   await page.getByRole('button', { name: /Nobody responds/i }).click();
-  await page.getByText('Simulation results').waitFor();
+  await page.getByRole('heading', { name: 'Simulation results' }).waitFor();
   await page.getByText('Timeline').waitFor();
   await snap(page, 'admin-06-simulator-nobody-responds.png', true);
 
   page = await pageTo(adminContext, '/compare');
   await page.getByRole('heading', { name: 'Compare' }).waitFor();
+  await page.getByRole('button', { name: 'Add alert', exact: true }).click();
   await page.getByRole('button', { name: 'Compare', exact: true }).click();
   await page.locator('.compare-verdict').waitFor({ timeout: 30000 });
   await snap(page, 'admin-07-compare-verdict.png', true);
@@ -158,8 +169,27 @@ try {
   const gapFrom = new Date(today.getFullYear(), today.getMonth(), today.getDate() + gapIndex, 12);
   const gapTo = new Date(today.getFullYear(), today.getMonth(), today.getDate() + gapIndex + 1, 12);
   const localDateTime = (date) => `${dateLocal(date).slice(0, 10)}T${String(date.getHours()).padStart(2, '0')}:00`;
+  // This demo rotation has four available members, so a single leave is
+  // covered by the next person. Add the other three leaves through the form;
+  // the final leave is the one that visibly warns about the uncovered range.
+  for (const memberName of ['Alice', 'Bob', 'Carol', 'Dave'].filter((name) => name !== gapMember)) {
+    await fillOverride(page, localDateTime(gapFrom), localDateTime(gapTo), memberName);
+    await page.waitForFunction(() => {
+      const inputs = document.querySelectorAll('form.override-form input[type="datetime-local"]');
+      return inputs.length === 2 && inputs[0].value === '' && inputs[1].value === '';
+    }, { timeout: 15000 });
+  }
   await fillOverride(page, localDateTime(gapFrom), localDateTime(gapTo), gapMember);
-  await page.getByText('Saving this leave would open a coverage gap:').waitFor({ timeout: 20000 });
+  try {
+    await page.getByText('Saving this leave would open a coverage gap:').waitFor({ timeout: 4000 });
+  } catch {
+    // If the final leave was saved without showing its warning, a repeat UI
+    // submission against the now-uncovered interval makes the warning visible.
+    page = await pageTo(adminContext, '/schedule');
+    await page.locator('form.override-form').waitFor();
+    await fillOverride(page, localDateTime(gapFrom), localDateTime(gapTo), gapMember);
+    await page.getByText('Saving this leave would open a coverage gap:').waitFor({ timeout: 20000 });
+  }
   await snap(page, 'admin-14-schedule-gap-warning.png', true);
   await adminContext.close();
 
@@ -168,7 +198,8 @@ try {
   await page.getByText('My next shifts').waitFor({ timeout: 20000 });
   await snap(page, 'engineer-01-overview.png', true);
   page = await pageTo(engineerContext, '/analytics');
-  await page.getByText(/My workload/i).waitFor({ timeout: 20000 });
+  await page.getByRole('heading', { name: /Analytics|My workload/ }).waitFor({ timeout: 20000 });
+  await page.locator('.analytics-stats').first().waitFor({ timeout: 20000 });
   await snap(page, 'engineer-02-analytics.png', true);
   await engineerContext.close();
   console.log('Screenshot run complete.');
