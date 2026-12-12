@@ -62,6 +62,14 @@ OnCallIQ makes the on-call setup explicit, enforces it during live incidents, an
 - **Runbook** shown on the incident, plus **"Also affected"**: services that depend on the failing one
 - In-app notifications
 
+**Integrations**
+- Admins create and revoke **team API keys** (shown once, only a SHA-256 hash is stored)
+- External backends send alerts to `POST /api/integrations/v1/alerts` with an `X-API-Key` header
+- The team comes from the key, never from the request body
+- Alerts go through the same assignment, escalation and event timeline as in-app incidents
+- Duplicate protection by `idempotencyKey`; rate limited
+- Sandbox keys mark incidents as `sandbox`, so they never page real teams
+  
 **Simulation and analytics**
 - **Simulator**: replay alerts against a policy and see who gets paged, when, and what goes unanswered
 - **Game-day presets**: "DB down at 2 AM", "Primary doesn't respond", "Nobody responds", "Alert storm"
@@ -210,6 +218,22 @@ npm run dev
 cd client
 npm run dev
 ```
+## Integrating your backend
+
+1. Log in as admin → **Integrations** → create a key (copy it, it is shown once).
+2. Send an alert:
+
+```bash
+curl -X POST http://localhost:5000/api/integrations/v1/alerts \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: <your key>" \
+  -d '{"service":"Database","severity":"high","title":"Connection pool exhausted","idempotencyKey":"db-2026-12-13-0300"}'
+```
+
+3. The response contains `incidentId`, `status`, `assignedTo` and `duplicate`. Sending the same `idempotencyKey` again returns the same incident with `duplicate: true`.
+
+Errors: 401 bad key · 400 invalid body · 404 service not in your team · 429 rate limited.
+Full guide with a Node.js example: [docs/INTEGRATION.md](docs/INTEGRATION.md).
 
 **Demo accounts** (password `demo1234`):
 | Role | Email |
@@ -240,6 +264,8 @@ All routes are under `/api`. Everything except health, login and sign-up require
 | POST | `/incidents/:id/ack`, `/resolve`, `/notes` | Incident actions |
 | GET | `/services/:id/impact` | Services that depend on this one |
 | GET | `/teams/:id/analytics`, `/analytics/mine`, `/shifts/mine` | Analytics and personal views |
+| POST | `/integrations/v1/alerts` | Send an alert from an external system (X-API-Key) |
+| GET/POST/DELETE | `/integrations/keys` | Create, list and revoke API keys (admin) |
 
 **Error format:** every error returns `{ "error": "<message>" }` with a meaningful status: 400 validation, 401 not logged in, 403 wrong role, 404 not found or another team's data, 409 duplicate or conflicting update, 429 rate limited.
 
