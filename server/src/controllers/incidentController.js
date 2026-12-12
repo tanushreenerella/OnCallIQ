@@ -14,12 +14,14 @@ function presentIncident(incident) {
 
 async function listForQuery(filter, req, res) {
   const { skip, limit } = pagination(req.query);
-  const incidents = await Incident.find(filter).skip(skip).limit(limit);
-  const advanced = await Promise.all(incidents.map(advanceAndPersist));
+  const incidents = await Incident.find(filter).sort({ firedAt: -1 }).skip(skip).limit(limit);
+  const advanced = await Promise.all(incidents.map((incident) => advanceAndPersist(incident)));
   res.json(advanced.filter(Boolean).map(presentIncident));
 }
 
+// Admins see the whole team's incidents, engineers only those they were paged on.
 async function list(req, res) {
+  if (req.user.role !== 'admin') return mine(req, res);
   return listForQuery({ teamId: req.user.teamId }, req, res);
 }
 

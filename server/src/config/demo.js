@@ -6,4 +6,4 @@ const isDemoMode = () => process.env.DEMO_MODE === 'true';
 const isDemoEmail = (email) => DEMO_EMAILS.includes(email);
 const isDisabledDemoAccount = (email) => isDemoEmail(email) && !isDemoMode();
 
-module.exports = { DEMO_PASSWORD, isDemoMode, isDemoEmail, isDisabledDemoAccount };
+module.exports = { DEMO_EMAILS, DEMO_PASSWORD, isDemoMode, isDemoEmail, isDisabledDemoAccount };

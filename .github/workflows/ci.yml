@@ -25,6 +25,7 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - run: npm ci
       - run: npm test -- --runInBand
+      - run: npm run verify:idempotency
 
   client-build:
     runs-on: ubuntu-22.04

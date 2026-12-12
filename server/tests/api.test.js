@@ -108,6 +108,20 @@ describe('Team engine endpoints', () => {
 });
 
 describe('Incidents API', () => {
+  test('engineers list only incidents they were paged on; admins list all', async () => {
+    const bob = await addEngineer(admin, 'bob@example.com', { name: 'Bob', skills: ['api'] });
+    const serviceId = await addService();
+    await addRotation(); // Alice is the only one on call.
+    const fired = await admin.agent
+      .post(`/api/teams/${teamId}/alerts`)
+      .send({ serviceId, idempotencyKey: 'k', severity: 'high', firedAt: START });
+
+    const idsFor = async ({ agent }) => (await agent.get('/api/incidents')).body.map((i) => i._id);
+    expect(await idsFor(alice)).toEqual([fired.body._id]);
+    expect(await idsFor(admin)).toEqual([fired.body._id]);
+    expect(await idsFor(bob)).toEqual([]);
+  });
+
   test('dedupes alerts by key; the paged engineer can ack and resolve', async () => {
     const serviceId = await addService();
     await addRotation();

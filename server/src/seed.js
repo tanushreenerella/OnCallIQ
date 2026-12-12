@@ -9,7 +9,10 @@ const Override = require('./models/Override');
 const Service = require('./models/Service');
 const EscalationPolicy = require('./models/EscalationPolicy');
 const User = require('./models/User');
-const { DEMO_PASSWORD, isDemoMode } = require('./config/demo');
+const Incident = require('./models/Incident');
+const Notification = require('./models/Notification');
+const { buildDemoIncidents } = require('./services/demoIncidents');
+const { DEMO_EMAILS, DEMO_PASSWORD, isDemoMode } = require('./config/demo');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -20,15 +23,28 @@ function lastMondayUTC(from = new Date()) {
   return d;
 }
 
+// Removes only the demo accounts' team and everything in it. Other teams in the
+// same database are left alone.
+async function removeDemoTeam() {
+  const teamIds = await User.distinct('teamId', { email: { $in: DEMO_EMAILS } });
+  const inTeam = { teamId: { $in: teamIds } };
+  const userIds = await User.distinct('_id', inTeam);
+
+  await Notification.deleteMany({ userId: { $in: userIds } });
+  await Service.deleteMany({ ownerTeamId: { $in: teamIds } });
+  await Promise.all([Incident, Override, Rotation, EscalationPolicy, Member].map((Model) => Model.deleteMany(inTeam)));
+  await Team.deleteMany({ _id: { $in: teamIds } });
+  // Last, so an interrupted run can still find the team next time.
+  await User.deleteMany(inTeam);
+}
+
 async function seed() {
   if (!isDemoMode()) {
-    throw new Error('Seeding wipes the database and creates demo accounts; set DEMO_MODE=true to allow it');
+    throw new Error('Seeding replaces the demo team and creates demo accounts; set DEMO_MODE=true to allow it');
   }
   await mongoose.connect(process.env.MONGO_URI);
 
-  await Promise.all(
-    Object.values(mongoose.connection.collections).map((collection) => collection.deleteMany({}))
-  );
+  await removeDemoTeam();
 
   const team = await Team.create({ name: 'Platform' });
 
@@ -40,7 +56,7 @@ async function seed() {
   ]);
 
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
-  await User.create([
+  const users = await User.create([
     { name: 'Admin', email: 'admin@oncalliq.demo', passwordHash, role: 'admin', memberId: null, teamId: team._id },
     { name: 'Alice', email: 'alice@oncalliq.demo', passwordHash, role: 'engineer', memberId: alice._id, teamId: team._id },
     { name: 'Bob', email: 'bob@oncalliq.demo', passwordHash, role: 'engineer', memberId: bob._id, teamId: team._id },
@@ -55,7 +71,9 @@ async function seed() {
   const rotation = await Rotation.create({
     teamId: team._id,
     type: 'weekly',
-    startAt: lastMondayUTC(),
+    // Four weeks back is one full cycle: it covers the incident history and
+    // leaves the same person on call this week.
+    startAt: new Date(lastMondayUTC().getTime() - 28 * DAY_MS),
     memberOrder: [alice._id, bob._id, carol._id, dave._id],
   });
 
@@ -119,6 +137,21 @@ async function seed() {
     ],
   });
 
+  const incidents = await Incident.create(
+    buildDemoIncidents(
+      {
+        team,
+        members: [alice, bob, carol, dave],
+        users,
+        rotation,
+        overrides: [leaveOverride, swapOverride],
+        policy: policyV2,
+        services: [database, payments, auth],
+      },
+      now
+    )
+  );
+
   console.log(
     JSON.stringify(
       {
@@ -153,6 +186,7 @@ async function seed() {
           v1: policyV1._id.toString(),
           v2: policyV2._id.toString(),
         },
+        incidents: incidents.length,
       },
       null,
       2

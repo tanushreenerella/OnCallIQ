@@ -5,13 +5,12 @@ const Member = require('../models/Member');
 const Service = require('../models/Service');
 const EscalationPolicy = require('../models/EscalationPolicy');
 const Incident = require('../models/Incident');
+const { newIncidentFields } = require('../services/incidentFactory');
 const { advanceAndPersist, notifyMember } = require('../services/incidentAdvancement');
 
 const { whoIsOnCall } = require('../engine/resolver');
 const { findCoverageGaps } = require('../engine/coverage');
 const { simulateAlerts, comparePolicies } = require('../engine/simulate');
-const { resolveTarget } = require('../engine/escalation');
-const { pickResponder } = require('../engine/routing');
 const { fairnessScores, suggestSwap } = require('../engine/fairness');
 const { upcomingShifts } = require('../engine/shifts');
 const { slaStatus, SLA_TARGETS } = require('../engine/sla');
@@ -226,63 +225,25 @@ async function createAlert(req, res, next) {
   const overrides = await Override.find({ teamId: team._id });
   const members = await Member.find({ teamId: team._id });
   const policy = await EscalationPolicy.findOne({ teamId: team._id }).sort({ version: -1 });
-  const firedAt = new Date();
-  const engineRotation = rotation && toEngineRotation(rotation);
-  const engineOverrides = toEngineOverrides(overrides);
-  const engineTeam = toEngineTeam(team);
-
-  let assignedTo = null;
-  if (engineRotation) {
-    const responder = pickResponder(
-      {
-        service: toEngineServices([service])[0],
-        members: toEngineMembers(members),
-        rotation: engineRotation,
-        overrides: engineOverrides,
-      },
-      firedAt
-    );
-    assignedTo = responder ? responder.memberId : null;
-  }
-
-  const escalationTargets = policy
-    ? policy.levels.map((level) =>
-        resolveTarget(level.role, {
-          rotation: engineRotation,
-          overrides: engineOverrides,
-          team: engineTeam,
-          firedAt,
-          primaryMemberId: assignedTo,
-        })
-      )
-    : [];
-  const events = [{ type: 'triggered', actor: null, at: firedAt, note: null }];
-  if (assignedTo) {
-    events.push({ type: 'assigned', actor: null, at: firedAt, note: String(assignedTo) });
-  }
+  const fields = newIncidentFields({
+    team,
+    service,
+    members,
+    rotation,
+    overrides,
+    policy,
+    severity: req.body.severity,
+    idempotencyKey: req.body.idempotencyKey,
+    firedAt: new Date(),
+  });
+  const { assignedTo } = fields;
 
   const incidentKey = { teamId: team._id, idempotencyKey: req.body.idempotencyKey };
   let incident = await Incident.findOne(incidentKey);
   let created = false;
   if (!incident) {
     try {
-      incident = await Incident.create({
-        teamId: team._id,
-        serviceId: service._id,
-        policyId: policy ? policy._id : null,
-        idempotencyKey: req.body.idempotencyKey,
-        severity: req.body.severity,
-        firedAt,
-        status: 'triggered',
-        assignedTo,
-        level: 0,
-        escalateAt: policy && policy.levels[0]
-          ? new Date(firedAt.getTime() + policy.levels[0].timeoutMin * 60 * 1000)
-          : null,
-        pagedMemberIds: assignedTo ? [assignedTo] : [],
-        escalationTargets,
-        events,
-      });
+      incident = await Incident.create(fields);
       created = true;
     } catch (err) {
       if (err.code !== 11000) throw err;
