@@ -144,3 +144,39 @@ describe.skip('Team engine endpoints', () => {
     });
   });
 });
+
+describe.skip('Incidents API', () => {
+  test('posting the same idempotencyKey twice returns the same incident', async () => {
+    const team = await request(app).post('/api/teams').send({ name: 'T' });
+    const teamId = team.body._id;
+    const alice = await request(app)
+      .post('/api/members')
+      .send({ name: 'Alice', teamId, skills: ['db'], timezone: 'UTC' });
+    const aliceId = alice.body._id;
+    const service = await request(app)
+      .post('/api/services')
+      .send({ name: 'svc', ownerTeamId: teamId, requiredSkill: 'db', runbook: 'r' });
+    const serviceId = service.body._id;
+
+    await request(app)
+      .post('/api/rotations')
+      .send({ teamId, type: 'daily', startAt: '2026-01-01T00:00:00.000Z', memberOrder: [aliceId] });
+
+    const alertBody = {
+      serviceId,
+      idempotencyKey: 'dedup-key-1',
+      severity: 'high',
+      firedAt: '2026-01-01T00:00:00.000Z',
+    };
+
+    const first = await request(app).post(`/api/teams/${teamId}/alerts`).send(alertBody);
+    const second = await request(app).post(`/api/teams/${teamId}/alerts`).send(alertBody);
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(second.body._id).toBe(first.body._id);
+
+    const list = await request(app).get('/api/incidents');
+    expect(list.body.filter((i) => i.idempotencyKey === 'dedup-key-1')).toHaveLength(1);
+  });
+});

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { teams, getErrorMessage } from '../api';
 import SourceBadge from './SourceBadge';
+import Avatar from './Avatar';
 import Loading from './Loading';
 import Alert from './Alert';
 import EmptyState from './EmptyState';
@@ -29,12 +30,15 @@ export default function OnCallNow({ teamId, membersById }) {
 
   return (
     <div className="card oncall-now">
-      <h2>On call now</h2>
-      <div className="oncall-now-row">
-        <span className="oncall-now-name">{name}</span>
-        <SourceBadge source={oncall.source} />
+      <Avatar name={name} size={64} />
+      <div className="oncall-now-body">
+        <div className="oncall-now-label">On call now</div>
+        <div className="oncall-now-row">
+          <span className="oncall-now-name">{name}</span>
+          <SourceBadge source={oncall.source} />
+        </div>
+        {coveringFor && <p className="oncall-covering">Covering for {coveringFor}</p>}
       </div>
-      {coveringFor && <p className="oncall-covering">Covering for {coveringFor}</p>}
     </div>
   );
 }

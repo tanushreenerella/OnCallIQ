@@ -1,5 +1,11 @@
 .section-title {
-  margin-top: 28px;
+  margin-top: var(--space-5);
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .rotation-meta {

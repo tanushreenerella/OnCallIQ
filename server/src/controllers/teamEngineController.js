@@ -4,10 +4,12 @@ const Override = require('../models/Override');
 const Member = require('../models/Member');
 const Service = require('../models/Service');
 const EscalationPolicy = require('../models/EscalationPolicy');
+const Incident = require('../models/Incident');
 
 const { whoIsOnCall } = require('../engine/resolver');
 const { findCoverageGaps } = require('../engine/coverage');
 const { simulateAlerts, comparePolicies } = require('../engine/simulate');
+const { pickResponder } = require('../engine/routing');
 
 const {
   toEngineRotation,
@@ -121,4 +123,58 @@ async function compare(req, res, next) {
   res.json(result);
 }
 
-module.exports = { getOncall, getGaps, simulate, compare };
+async function createAlert(req, res, next) {
+  const team = await Team.findById(req.params.id);
+  if (!team) return next(notFound('Team not found'));
+
+  const service = await Service.findOne({ _id: req.body.serviceId, ownerTeamId: team._id });
+  if (!service) return next(notFound('Service not found for team'));
+
+  const rotation = await Rotation.findOne({ teamId: team._id });
+  const overrides = await Override.find({ teamId: team._id });
+  const members = await Member.find({ teamId: team._id });
+
+  let assignedTo = null;
+  if (rotation) {
+    const responder = pickResponder(
+      {
+        service: toEngineServices([service])[0],
+        members: toEngineMembers(members),
+        rotation: toEngineRotation(rotation),
+        overrides: toEngineOverrides(overrides),
+      },
+      req.body.firedAt
+    );
+    assignedTo = responder ? responder.memberId : null;
+  }
+
+  let incident;
+  try {
+    incident = await Incident.findOneAndUpdate(
+      { teamId: team._id, idempotencyKey: req.body.idempotencyKey },
+      {
+        $setOnInsert: {
+          teamId: team._id,
+          serviceId: service._id,
+          idempotencyKey: req.body.idempotencyKey,
+          severity: req.body.severity,
+          firedAt: req.body.firedAt,
+          status: 'triggered',
+          assignedTo,
+          events: [{ type: 'triggered', memberId: assignedTo, at: req.body.firedAt }],
+        },
+      },
+      { upsert: true, new: true }
+    );
+  } catch (err) {
+    if (err.code === 11000) {
+      incident = await Incident.findOne({ teamId: team._id, idempotencyKey: req.body.idempotencyKey });
+    } else {
+      throw err;
+    }
+  }
+
+  res.status(200).json(incident);
+}
+
+module.exports = { getOncall, getGaps, simulate, compare, createAlert };

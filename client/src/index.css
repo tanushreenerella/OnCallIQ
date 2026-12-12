@@ -11,7 +11,29 @@
   --danger-bg: #fdecea;
   --danger-border: #f3c6c2;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  /* Status palette - fixed, never reused for series/categorical color */
+  --status-good: #0ca30c;
+  --status-good-bg: #e6f7e6;
+  --status-warning: #c98500;
+  --status-warning-bg: #fff3d6;
+  --status-critical: #d03b3b;
+  --status-critical-bg: #fbe3e2;
+
+  /* Dark sidebar, against the light content area above */
+  --sidebar-bg: #15161b;
+  --sidebar-text: #e4e4ea;
+  --sidebar-text-muted: #8f8fa0;
+  --sidebar-active-bg: rgba(91, 75, 218, 0.35);
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+
+  /* 8px spacing scale (space-1 is a half-step) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+
+  --sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
 
   font: 15px/1.5 var(--sans);
   color: var(--text);

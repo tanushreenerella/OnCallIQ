@@ -1,0 +1,184 @@
+import { useEffect, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
+import { formatDateTime } from '../utils/format';
+import {
+  incidents as incidentsApi,
+  members as membersApi,
+  services as servicesApi,
+  teams,
+  getErrorMessage,
+} from '../api';
+import Loading from '../components/Loading';
+import Alert from '../components/Alert';
+import EmptyState from '../components/EmptyState';
+import StatusBadge from '../components/StatusBadge';
+import Stepper from '../components/Stepper';
+import { useToast } from '../hooks/useToast';
+import './Incidents.css';
+
+const EVENT_COLORS = {
+  triggered: 'var(--status-critical)',
+  acknowledged: 'var(--status-warning)',
+  resolved: 'var(--status-good)',
+};
+
+export default function Incidents() {
+  const { team } = useOutletContext();
+  const showToast = useToast();
+  const [incidentsList, setIncidentsList] = useState(null);
+  const [members, setMembers] = useState(null);
+  const [services, setServices] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [firing, setFiring] = useState(false);
+  const [actingOn, setActingOn] = useState(null);
+
+  async function loadAll() {
+    const [incidentsData, membersData, servicesData] = await Promise.all([
+      incidentsApi.list(),
+      membersApi.list(),
+      servicesApi.list(),
+    ]);
+    setIncidentsList(incidentsData.filter((i) => i.teamId === team._id));
+    setMembers(membersData.filter((m) => m.teamId === team._id));
+    setServices(servicesData.filter((s) => s.ownerTeamId === team._id));
+  }
+
+  useEffect(() => {
+    setLoading(true);
+    loadAll()
+      .catch((err) => setError(getErrorMessage(err)))
+      .finally(() => setLoading(false));
+  }, [team._id]);
+
+  async function handleFireTestAlert() {
+    setError('');
+    setFiring(true);
+    try {
+      await teams.fireAlert(team._id, {
+        serviceId: services[0]._id,
+        idempotencyKey: `test-${crypto.randomUUID()}`,
+        severity: 'high',
+        firedAt: new Date().toISOString(),
+      });
+      await loadAll();
+      showToast('Test alert fired');
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setFiring(false);
+    }
+  }
+
+  async function handleAck(incident) {
+    setError('');
+    setActingOn(incident._id);
+    try {
+      await incidentsApi.ack(incident._id, { memberId: incident.assignedTo });
+      await loadAll();
+      showToast('Incident acknowledged');
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setActingOn(null);
+    }
+  }
+
+  async function handleResolve(incident) {
+    setError('');
+    setActingOn(incident._id);
+    try {
+      await incidentsApi.resolve(incident._id, { memberId: incident.assignedTo });
+      await loadAll();
+      showToast('Incident resolved');
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setActingOn(null);
+    }
+  }
+
+  if (loading) return <Loading label="Loading incidents…" />;
+
+  const membersById = Object.fromEntries((members || []).map((m) => [m._id, m.name]));
+  const servicesById = Object.fromEntries((services || []).map((s) => [s._id, s.name]));
+
+  return (
+    <div className="incidents">
+      <h1>Incidents</h1>
+      <Alert message={error} />
+
+      <div className="incidents-actions">
+        <button
+          type="button"
+          className="button"
+          onClick={handleFireTestAlert}
+          disabled={firing || !services || services.length === 0}
+        >
+          {firing ? 'Firing…' : 'Fire test alert'}
+        </button>
+      </div>
+
+      {incidentsList && incidentsList.length === 0 ? (
+        <EmptyState message="No incidents yet." />
+      ) : (
+        <div className="incidents-list">
+          {(incidentsList || []).map((incident) => (
+            <div
+              className={`card incidents-item status-row-${incident.status}`}
+              key={incident._id}
+            >
+              <div className="incidents-item-header">
+                <div>
+                  <span className="incidents-item-service">
+                    {servicesById[incident.serviceId] || incident.serviceId}
+                  </span>
+                  <span className={`badge badge-severity-${incident.severity}`}>
+                    {incident.severity}
+                  </span>
+                </div>
+                <StatusBadge status={incident.status} />
+              </div>
+
+              <Stepper
+                steps={incident.events.map((event) => ({
+                  label: `${event.type} · ${
+                    event.memberId ? membersById[event.memberId] || event.memberId : 'unassigned'
+                  }`,
+                  time: formatDateTime(event.at),
+                  color: EVENT_COLORS[event.type] || 'var(--text-muted)',
+                }))}
+              />
+
+              <div className="incidents-item-actions">
+                {incident.status === 'triggered' && (
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={() => handleAck(incident)}
+                    disabled={actingOn === incident._id || !incident.assignedTo}
+                  >
+                    Ack
+                  </button>
+                )}
+                {(incident.status === 'triggered' || incident.status === 'acknowledged') && (
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={() => handleResolve(incident)}
+                    disabled={actingOn === incident._id || !incident.assignedTo}
+                  >
+                    Resolve
+                  </button>
+                )}
+                {!incident.assignedTo && incident.status !== 'resolved' && (
+                  <span className="incidents-item-unassigned-note">No one assigned yet</span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -14,7 +14,9 @@ import AlertBuilder from '../components/AlertBuilder';
 import ResponseDelays from '../components/ResponseDelays';
 import SummaryCards from '../components/SummaryCards';
 import AlertTimeline from '../components/AlertTimeline';
-import { useAlertForm } from '../hooks/useAlertForm';
+import { useAlertForm, toAlertsPayload, toResponseDelaysPayload } from '../hooks/useAlertForm';
+import { presets } from '../presets';
+import PagesPerMemberChart from '../components/PagesPerMemberChart';
 import './Simulator.css';
 
 export default function Simulator() {
@@ -45,6 +47,9 @@ export default function Simulator() {
         const teamPolicies = policyList.filter((p) => p.teamId === team._id);
         setServices(teamServices);
         setMembers(teamMembers);
+        setResponseDelays(
+          Object.fromEntries(teamMembers.map((member) => [member._id, { noResponse: false, minutes: '3' }]))
+        );
         setPolicies(teamPolicies);
         setPolicyId(teamPolicies[0]?._id || '');
       })
@@ -52,14 +57,14 @@ export default function Simulator() {
       .finally(() => setLoading(false));
   }, [team._id]);
 
-  async function handleRun() {
+  async function runSimulation({ alertsPayload, delaysPayload, policyIdValue }) {
     setError('');
     setRunning(true);
     try {
       const response = await teams.simulate(team._id, {
-        alerts: buildAlertsPayload(),
-        policyId,
-        responseDelaysMin: buildResponseDelaysPayload(),
+        alerts: alertsPayload,
+        policyId: policyIdValue,
+        responseDelaysMin: delaysPayload,
       });
       setResult(response);
     } catch (err) {
@@ -68,6 +73,30 @@ export default function Simulator() {
     } finally {
       setRunning(false);
     }
+  }
+
+  function handleRun() {
+    runSimulation({
+      alertsPayload: buildAlertsPayload(),
+      delaysPayload: buildResponseDelaysPayload(),
+      policyIdValue: policyId,
+    });
+  }
+
+  function handlePreset(preset) {
+    const built = preset.build({ services, members, policies });
+    setAlerts(built.alerts);
+    setResponseDelays(built.responseDelays);
+    setPolicyId(built.policyId);
+
+    // Run from the preset's own freshly-built data, not the state just set
+    // above — React hasn't re-rendered yet, so reading alerts/responseDelays
+    // here would still see the previous values.
+    runSimulation({
+      alertsPayload: toAlertsPayload(built.alerts),
+      delaysPayload: toResponseDelaysPayload(built.responseDelays),
+      policyIdValue: built.policyId,
+    });
   }
 
   if (loading) return <Loading label="Loading simulator…" />;
@@ -87,6 +116,21 @@ export default function Simulator() {
       <h1>Simulator</h1>
       <Alert message={error} />
 
+      <h2 className="section-title">Game-day presets</h2>
+      <div className="simulator-presets">
+        {presets.map((preset) => (
+          <button
+            type="button"
+            className="button"
+            key={preset.label}
+            onClick={() => handlePreset(preset)}
+            disabled={running || policies.length === 0}
+          >
+            {preset.label}
+          </button>
+        ))}
+      </div>
+
       <h2 className="section-title">Alerts</h2>
       <AlertBuilder services={services} alerts={alerts} onChange={setAlerts} />
 
@@ -99,13 +143,18 @@ export default function Simulator() {
 
       <h2 className="section-title">Policy</h2>
       {policies.length > 0 ? (
-        <select value={policyId} onChange={(e) => setPolicyId(e.target.value)}>
-          {policies.map((p) => (
-            <option key={p._id} value={p._id}>
-              v{p.version}
-            </option>
-          ))}
-        </select>
+        <div className="compare-policy-selects simulator-policy-select">
+          <label>
+            Policy
+            <select value={policyId} onChange={(e) => setPolicyId(e.target.value)}>
+              {policies.map((p) => (
+                <option key={p._id} value={p._id}>
+                  v{p.version}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       ) : (
         <EmptyState message="This team has no escalation policies yet." />
       )}
@@ -120,6 +169,8 @@ export default function Simulator() {
         <div className="simulator-result">
           <h2 className="section-title">Summary</h2>
           <SummaryCards summary={result.summary} />
+          <h2 className="section-title">Pages per member</h2>
+          <PagesPerMemberChart pagesPerMember={result.summary.pagesPerMember} membersById={membersById} />
           <h2 className="section-title">Timeline</h2>
           <AlertTimeline
             results={result.results}

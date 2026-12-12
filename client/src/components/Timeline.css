@@ -1,0 +1,53 @@
+.timeline-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+}
+
+.timeline-row-label {
+  width: 90px;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-h);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timeline-row-cells {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  gap: 3px;
+  flex: 1;
+}
+
+.timeline-cell {
+  height: 22px;
+  border-radius: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.timeline-cell-oncall {
+  background: var(--status-good);
+  border-color: var(--status-good);
+}
+
+.timeline-cell-leave {
+  background-color: var(--surface);
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--accent-bg),
+    var(--accent-bg) 3px,
+    transparent 3px,
+    transparent 6px
+  );
+  border-color: var(--accent);
+}
+
+.timeline-cell-gap {
+  background: var(--status-critical);
+  border-color: var(--status-critical);
+}

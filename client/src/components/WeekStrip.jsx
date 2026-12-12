@@ -4,6 +4,7 @@ import SourceBadge from './SourceBadge';
 import Loading from './Loading';
 import Alert from './Alert';
 import EmptyState from './EmptyState';
+import { formatDateTime } from '../utils/format';
 
 function noonUtc(date) {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 12));
@@ -17,6 +18,7 @@ export default function WeekStrip({ teamId, membersById }) {
   useEffect(() => {
     const today = new Date();
     const dates = Array.from({ length: 7 }, (_, i) => {
+      if (i === 0) return today;
       const d = new Date(today);
       d.setUTCDate(d.getUTCDate() + i);
       return noonUtc(d);
@@ -41,7 +43,7 @@ export default function WeekStrip({ teamId, membersById }) {
       {days.map(({ date, result }) => (
         <div className="card week-day" key={date.toISOString()}>
           <div className="week-day-date">
-            {date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+            {formatDateTime(date)}
           </div>
           {result && result.memberId ? (
             <>

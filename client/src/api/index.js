@@ -26,6 +26,8 @@ export const teams = {
     api.post(`/teams/${teamId}/simulate`, body).then((res) => res.data),
   compare: (teamId, body) =>
     api.post(`/teams/${teamId}/compare`, body).then((res) => res.data),
+  fireAlert: (teamId, body) =>
+    api.post(`/teams/${teamId}/alerts`, body).then((res) => res.data),
 };
 
 export const members = crud('members');
@@ -33,3 +35,10 @@ export const services = crud('services');
 export const rotations = crud('rotations');
 export const overrides = crud('overrides');
 export const policies = crud('policies');
+
+export const incidents = {
+  list: () => api.get('/incidents').then((res) => res.data),
+  get: (id) => api.get(`/incidents/${id}`).then((res) => res.data),
+  ack: (id, body) => api.post(`/incidents/${id}/ack`, body).then((res) => res.data),
+  resolve: (id, body) => api.post(`/incidents/${id}/resolve`, body).then((res) => res.data),
+};

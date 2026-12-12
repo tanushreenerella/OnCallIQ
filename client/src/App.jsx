@@ -10,6 +10,7 @@ import Schedule from './pages/Schedule';
 import Simulator from './pages/Simulator';
 import Compare from './pages/Compare';
 import Gaps from './pages/Gaps';
+import Incidents from './pages/Incidents';
 
 export default function App() {
   const [team, setTeam] = useState(null);
@@ -36,6 +37,7 @@ export default function App() {
         <Route path="simulator" element={<Simulator />} />
         <Route path="compare" element={<Compare />} />
         <Route path="gaps" element={<Gaps />} />
+        <Route path="incidents" element={<Incidents />} />
       </Route>
     </Routes>
   );

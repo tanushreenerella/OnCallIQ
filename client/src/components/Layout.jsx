@@ -22,6 +22,9 @@ export default function Layout({ team }) {
           <NavLink to="/gaps" className={({ isActive }) => (isActive ? 'active' : '')}>
             Gaps
           </NavLink>
+          <NavLink to="/incidents" className={({ isActive }) => (isActive ? 'active' : '')}>
+            Incidents
+          </NavLink>
         </nav>
       </aside>
       <main className="content">

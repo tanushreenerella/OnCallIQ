@@ -2,6 +2,8 @@ const LABELS = {
   acknowledged: 'acked',
   unacknowledged: 'unacked',
   no_coverage: 'no coverage',
+  triggered: 'triggered',
+  resolved: 'resolved',
 };
 
 export default function StatusBadge({ status }) {

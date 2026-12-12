@@ -13,7 +13,9 @@ import EmptyState from '../components/EmptyState';
 import AlertBuilder from '../components/AlertBuilder';
 import ResponseDelays from '../components/ResponseDelays';
 import SummaryCards from '../components/SummaryCards';
+import PagesPerMemberChart from '../components/PagesPerMemberChart';
 import { useAlertForm } from '../hooks/useAlertForm';
+import { buildVerdict } from '../utils/verdict';
 import './Compare.css';
 
 export default function Compare() {
@@ -85,6 +87,7 @@ export default function Compare() {
   }
 
   const canCompare = alerts.length > 0 && policyAId && policyBId && !running;
+  const membersById = Object.fromEntries((members || []).map((m) => [m._id, m.name]));
 
   return (
     <div className="compare">
@@ -138,14 +141,21 @@ export default function Compare() {
       {result && (
         <div className="compare-result">
           <h2 className="section-title">Results</h2>
+          <p className="compare-verdict">
+            {buildVerdict(result.a, result.b, policyVersion(policyAId), policyVersion(policyBId))}
+          </p>
           <div className="compare-side-by-side">
             <div>
               <h3>{policyVersion(policyAId)}</h3>
               <SummaryCards summary={result.a} />
+              <h3 className="compare-chart-title">Pages per member</h3>
+              <PagesPerMemberChart pagesPerMember={result.a.pagesPerMember} membersById={membersById} />
             </div>
             <div>
               <h3>{policyVersion(policyBId)}</h3>
               <SummaryCards summary={result.b} />
+              <h3 className="compare-chart-title">Pages per member</h3>
+              <PagesPerMemberChart pagesPerMember={result.b.pagesPerMember} membersById={membersById} />
             </div>
           </div>
         </div>

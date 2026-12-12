@@ -1,4 +1,5 @@
 import EmptyState from './EmptyState';
+import { formatDateTime } from '../utils/format';
 
 export default function RotationOrder({ rotation, membersById }) {
   if (!rotation) {
@@ -9,7 +10,7 @@ export default function RotationOrder({ rotation, membersById }) {
     <div className="card">
       <h2>Rotation</h2>
       <p className="rotation-meta">
-        {rotation.type} · starts {new Date(rotation.startAt).toLocaleString()}
+        {rotation.type} · starts {formatDateTime(rotation.startAt)}
       </p>
       <ol className="rotation-order">
         {rotation.memberOrder.map((id) => (

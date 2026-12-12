@@ -8,5 +8,6 @@ router.use('/services', require('./services.routes'));
 router.use('/rotations', require('./rotations.routes'));
 router.use('/overrides', require('./overrides.routes'));
 router.use('/policies', require('./policies.routes'));
+router.use('/incidents', require('./incidents.routes'));
 
 module.exports = router;

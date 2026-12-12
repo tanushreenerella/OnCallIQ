@@ -2,14 +2,14 @@ import './ResponseDelays.css';
 
 export default function ResponseDelays({ members, delays, onChange }) {
   function update(memberId, patch) {
-    const current = delays[memberId] || { noResponse: true, minutes: '' };
+    const current = delays[memberId] || { noResponse: false, minutes: '3' };
     onChange({ ...delays, [memberId]: { ...current, ...patch } });
   }
 
   return (
     <div className="response-delays">
       {members.map((m) => {
-        const delay = delays[m._id] || { noResponse: true, minutes: '' };
+        const delay = delays[m._id] || { noResponse: false, minutes: '3' };
         return (
           <div className="response-delays-row" key={m._id}>
             <span className="response-delays-name">{m.name}</span>

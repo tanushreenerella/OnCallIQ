@@ -2,6 +2,26 @@
   margin-top: 24px;
 }
 
+.simulator-policy-select {
+  gap: 0;
+}
+
+.simulator-presets {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.simulator-presets .button {
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--border);
+}
+
+.simulator-presets .button:hover {
+  background: var(--accent-bg);
+}
+
 .simulator-run {
   margin-top: 20px;
 }

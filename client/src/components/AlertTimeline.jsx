@@ -1,5 +1,25 @@
 import StatusBadge from './StatusBadge';
+import Stepper from './Stepper';
 import './AlertTimeline.css';
+import { formatDateTime } from '../utils/format';
+
+const PAGED_COLOR = '#2a78d6';
+
+function outcomeStep(escalation, membersById) {
+  if (escalation.status === 'acknowledged') {
+    const name = membersById[escalation.ackedBy] || escalation.ackedBy;
+    return {
+      label: `Acknowledged by ${name}`,
+      time: `${escalation.timeToAckMin} min`,
+      color: 'var(--status-good)',
+    };
+  }
+  return {
+    label: escalation.status === 'no_coverage' ? 'No coverage' : 'Unacknowledged',
+    time: null,
+    color: 'var(--text-muted)',
+  };
+}
 
 export default function AlertTimeline({ results, alertsById, servicesById, membersById }) {
   return (
@@ -7,7 +27,16 @@ export default function AlertTimeline({ results, alertsById, servicesById, membe
       {results.map((result) => {
         const alert = alertsById[result.alertId];
         const serviceName = alert ? servicesById[alert.serviceId] || alert.serviceId : '—';
-        const firedAt = alert ? new Date(alert.firedAt).toLocaleString() : '—';
+        const firedAt = alert ? formatDateTime(alert.firedAt) : '—';
+
+        const steps = [
+          ...result.escalation.pages.map((page) => ({
+            label: `${page.role} · ${membersById[page.memberId] || page.memberId}`,
+            time: formatDateTime(page.pagedAt),
+            color: PAGED_COLOR,
+          })),
+          outcomeStep(result.escalation, membersById),
+        ];
 
         return (
           <div className="card alert-timeline-item" key={result.alertId}>
@@ -18,29 +47,7 @@ export default function AlertTimeline({ results, alertsById, servicesById, membe
               </div>
               <StatusBadge status={result.escalation.status} />
             </div>
-
-            {result.escalation.pages.length === 0 ? (
-              <p className="alert-timeline-empty">No one was paged.</p>
-            ) : (
-              <ul className="alert-timeline-pages">
-                {result.escalation.pages.map((page, i) => (
-                  <li key={i}>
-                    <span className="alert-timeline-role">{page.role}</span>
-                    <span>{membersById[page.memberId] || page.memberId}</span>
-                    <span className="alert-timeline-time">
-                      {new Date(page.pagedAt).toLocaleString()}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {result.escalation.status === 'acknowledged' && (
-              <p className="alert-timeline-acked">
-                Acked by {membersById[result.escalation.ackedBy] || result.escalation.ackedBy} after{' '}
-                {result.escalation.timeToAckMin} min
-              </p>
-            )}
+            <Stepper steps={steps} />
           </div>
         );
       })}

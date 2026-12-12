@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import { formatDateTime } from '../utils/format';
 import { teams, getErrorMessage } from '../api';
 import Loading from '../components/Loading';
 import Alert from '../components/Alert';
@@ -78,7 +79,7 @@ export default function Gaps() {
           {gaps.map((gap, i) => (
             <div className="card gaps-item" key={i}>
               <div className="gaps-item-range">
-                {new Date(gap.from).toLocaleString()} – {new Date(gap.to).toLocaleString()}
+                {formatDateTime(gap.from)} – {formatDateTime(gap.to)}
               </div>
               <div className="gaps-item-duration">
                 {formatDuration(new Date(gap.to).getTime() - new Date(gap.from).getTime())}

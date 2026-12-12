@@ -1,0 +1,34 @@
+.incidents-actions {
+  margin-bottom: 20px;
+}
+
+.incidents-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.incidents-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+
+.incidents-item-service {
+  font-weight: 600;
+  color: var(--text-h);
+  margin-right: var(--space-2);
+}
+
+.incidents-item-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: var(--space-3);
+}
+
+.incidents-item-unassigned-note {
+  color: var(--text-muted);
+  font-size: 13px;
+}

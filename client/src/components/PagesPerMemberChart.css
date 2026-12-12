@@ -1,0 +1,9 @@
+.pages-per-member-chart {
+  width: 100%;
+}
+
+.pages-per-member-empty {
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: var(--space-3) 0;
+}

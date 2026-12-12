@@ -1,0 +1,51 @@
+.stepper {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.stepper-step {
+  position: relative;
+  padding-left: 28px;
+  padding-bottom: var(--space-3);
+}
+
+.stepper-step:last-child {
+  padding-bottom: 0;
+}
+
+.stepper-step::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 14px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--border);
+}
+
+.stepper-step:last-child::before {
+  display: none;
+}
+
+.stepper-dot {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.stepper-label {
+  font-size: 14px;
+  color: var(--text-h);
+}
+
+.stepper-time {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
