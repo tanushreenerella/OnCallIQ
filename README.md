@@ -1,0 +1,347 @@
+# OnCallIQ
+
+**Test your incident response before production tests it for you.**
+
+![CI](https://github.com/tanushreenerella/OnCallIQ/actions/workflows/ci.yml/badge.svg)
+
+OnCallIQ is a MERN application for on-call scheduling and incident escalation. It answers three questions every engineering team has:
+
+1. **Who gets paged right now** for this service, given rotations, leave and shift swaps?
+2. **What happens if they don't respond?** Who is paged next, and when?
+3. **Does our escalation setup actually work?** Replay alerts against a policy, compare two policies, and find coverage gaps *before* a real incident does.
+
+> Live demo: `<add sandbox link here>` · Demo login: `admin@oncalliq.demo` / `demo1234`
+
+---
+
+## Contents
+- [The problem](#the-problem)
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Tech stack](#tech-stack)
+- [Architecture](#architecture)
+- [Setup and installation](#setup-and-installation)
+- [Running the application](#running-the-application)
+- [API overview](#api-overview)
+- [Testing and debugging](#testing-and-debugging)
+- [Known limitations](#known-limitations)
+- [AI development experience (Code0)](#ai-development-experience-code0)
+- [Further documentation](#further-documentation)
+
+---
+
+## The problem
+
+When a service fails at 2 AM, a team needs the right person paged within minutes. In practice, on-call setups fail in quiet ways: someone is on leave and nobody noticed the gap, the escalation timeout is too long, one engineer absorbs most of the night pages, or the same alert fires ten times and creates ten incidents. Teams usually discover these problems **during** a real incident.
+
+OnCallIQ makes the on-call setup explicit, enforces it during live incidents, and lets teams **simulate** incidents to test their rules safely.
+
+### Users and workflows
+| User | Main workflows |
+|---|---|
+| **Admin / manager** | Set up services, rotation and escalation policies · add members · simulate and compare policies · find coverage gaps · review workload fairness · fire test alerts |
+| **Engineer** | See who's on call and their own next shifts · request leave or swaps · acknowledge and resolve incidents they're paged for · add notes · see their own workload |
+
+---
+
+## Features
+
+**Scheduling**
+- Daily or weekly rotations, with **leave** (skip to the next available member) and **swaps** (someone takes a shift)
+- "Who's on call" at any moment, including who is **covering for** whom
+- **Coverage gap detection**: exact time ranges with nobody on call
+- **Gap warning** before saving a leave that would leave the team uncovered
+- 14-day schedule timeline per member
+
+**Incidents (live workflow)**
+- Alert intake with **duplicate protection**: the same alert sent 10 times concurrently creates exactly 1 incident
+- **Skill-based routing**: the on-call member is paged only if they have the service's required skill; otherwise the next qualified member
+- **Escalation**: primary → secondary → manager, each with a timeout; the escalation deadline is stored, so it survives a server restart
+- Acknowledge / resolve / notes, with a full **event timeline**
+- **SLA timer** per severity (critical 5 min, high 15 min, medium 30 min)
+- **Runbook** shown on the incident, plus **"Also affected"**: services that depend on the failing one
+- In-app notifications
+
+**Simulation and analytics**
+- **Simulator**: replay alerts against a policy and see who gets paged, when, and what goes unanswered
+- **Game-day presets**: "DB down at 2 AM", "Primary doesn't respond", "Nobody responds", "Alert storm"
+- **Compare two policies** on the same alerts, with a plain-English verdict
+- **Fairness score**: weighted on-call load (night ×2, weekend ×1.5, critical ×2, escalated-to ×1.5) plus a **suggested shift swap**
+- MTTA, SLA breaches, pages per member
+
+**Accounts and security**
+- Sign-up creates a new team (multi-tenant); admins add engineers
+- Roles: admins configure, engineers respond. Enforced in the UI **and** the API
+- Team isolation: another team's data returns 404
+- Validation on every input, rate-limited login and sign-up, sanitized queries
+
+---
+
+## Screenshots
+
+| Overview | Schedule |
+|---|---|
+| ![Overview](docs/screenshots/admin-03-overview.png) | ![Schedule](docs/screenshots/admin-04-schedule.png) |
+
+| Simulator | Compare policies |
+|---|---|
+| ![Simulator](docs/screenshots/admin-06-simulator-nobody-responds.png) | ![Compare](docs/screenshots/admin-07-compare-verdict.png) |
+
+| Incidents | Analytics |
+|---|---|
+| ![Incidents](docs/screenshots/admin-08-incidents-active.png) | ![Analytics](docs/screenshots/admin-10-analytics.png) |
+
+<details>
+<summary>More screenshots</summary>
+
+- Login: ![](docs/screenshots/admin-01-login.png)
+- Sign-up: ![](docs/screenshots/admin-02-signup.png)
+- Coverage gaps: ![](docs/screenshots/admin-05-gaps.png)
+- Resolved incident (expanded): ![](docs/screenshots/admin-09-incidents-resolved-expanded.png)
+- Setup: ![](docs/screenshots/admin-11-setup.png)
+- Members: ![](docs/screenshots/admin-12-members.png)
+- Validation error: ![](docs/screenshots/admin-13-schedule-leave-validation-error.png)
+- Gap warning: ![](docs/screenshots/admin-14-schedule-gap-warning.png)
+- Engineer overview (my next shifts): ![](docs/screenshots/engineer-01-overview.png)
+- Engineer workload: ![](docs/screenshots/engineer-02-analytics.png)
+</details>
+
+---
+
+## Tech stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, Vite, React Router, Axios, Recharts, Lucide icons, plain CSS (design tokens) |
+| Backend | Node.js, Express 5, Mongoose 9, Zod (validation), JWT in httpOnly cookies, bcrypt, Helmet, CORS, express-rate-limit, express-mongo-sanitize, Socket.IO |
+| Database | MongoDB (Atlas) |
+| Testing | Jest, Supertest, mongodb-memory-server, fast-check (property-based) |
+| CI | GitHub Actions (server tests, idempotency check, client build) |
+
+---
+
+## Architecture
+
+```
+oncalliq/
+├── client/                    React app (Vite)
+│   └── src/
+│       ├── pages/             Overview, Schedule, Gaps, Simulator, Compare,
+│       │                      Incidents, Analytics, Setup, Members, Login, Signup
+│       ├── components/        Shared UI (cards, stepper, timeline, alerts, toasts)
+│       ├── api/               Axios client, one function per endpoint
+│       └── context/           Auth state
+├── server/
+│   ├── src/
+│   │   ├── engine/            PURE business logic (no Express, no Mongoose)
+│   │   │   ├── resolver.js        who is on call at time T
+│   │   │   ├── routing.js         skill-based responder selection
+│   │   │   ├── escalation.js      escalation timeline for one alert
+│   │   │   ├── advanceIncident.js live incident state transitions
+│   │   │   ├── coverage.js        coverage gap detection
+│   │   │   ├── simulate.js        alert replay + policy comparison
+│   │   │   ├── fairness.js        weighted load + swap suggestion
+│   │   │   ├── sla.js             acknowledgement SLA
+│   │   │   └── impact.js          dependent services (cycle-safe)
+│   │   ├── models/            Mongoose schemas + indexes
+│   │   ├── controllers/       HTTP request → load data → call engine → respond
+│   │   ├── routes/            Express routers
+│   │   ├── validators/        Zod schemas
+│   │   ├── middleware/        auth, roles, team ownership, validation, rate limits
+│   │   ├── services/          incident advancement, notifications, accounts
+│   │   └── utils/             engine adapters (ObjectId → string), team scoping, pagination
+│   ├── tests/                 unit, property-based, API and workflow tests
+│   └── scripts/               verify-idempotency.js
+├── docs/                      PRD, decision records, screenshots, Code0 evidence
+└── .github/workflows/ci.yml
+```
+
+**Request flow:** route → Zod validation → auth / role / team checks → controller loads documents → `engineAdapters` convert them to plain objects with string IDs → pure engine function → response.
+
+**Why a pure engine?** All scheduling and escalation rules live in plain functions with no database or HTTP code. They are fast to test, deterministic (time is always passed in, never read from the clock), and the **simulator uses exactly the same code** as live incidents, so simulation results match real behaviour. See [docs/adr](docs/adr).
+
+**Data model:** Team, User, Member, Service (`dependsOn`, `requiredSkill`, `runbook`), Rotation (one per team), Override (`leave` | `swap`), EscalationPolicy (versioned levels), Incident (status, level, `escalateAt`, events), Notification.
+
+---
+
+## Setup and installation
+
+**Requirements:** Node.js 20+, npm, and a MongoDB connection string (MongoDB Atlas free tier works).
+
+```bash
+git clone https://github.com/tanushreenerella/OnCallIQ.git
+cd OnCallIQ
+
+cd server && npm install
+cd ../client && npm install
+```
+
+**Environment variables**
+
+`server/.env` (copy from `server/.env.example`):
+```
+PORT=5000
+MONGO_URI=<your MongoDB connection string>
+JWT_SECRET=<a long random string>
+CLIENT_ORIGIN=http://localhost:5173
+DEMO_MODE=true
+```
+
+`client/.env` (copy from `client/.env.example`):
+```
+VITE_DEMO_MODE=true
+```
+
+`DEMO_MODE` enables the one-click demo accounts. With it off, demo logins are refused and the seed script will not run.
+
+---
+
+## Running the application
+
+```bash
+# 1. Load demo data (replaces only the demo "Platform" team; other teams are untouched)
+cd server
+npm run seed
+
+# 2. Start the API (http://localhost:5000)
+npm run dev
+
+# 3. In a second terminal, start the frontend (http://localhost:5173)
+cd client
+npm run dev
+```
+
+**Demo accounts** (password `demo1234`):
+| Role | Email |
+|---|---|
+| Admin | admin@oncalliq.demo |
+| Engineers | alice@ / bob@ / carol@ / dave@oncalliq.demo |
+
+The seed creates a team with 4 members, a weekly rotation, a current leave and a future swap, 3 services with dependencies and runbooks, 2 escalation policies, and 20 past incidents, so every page has data.
+
+**Try this:** log in as Admin → Simulator → click "Nobody responds" → Compare v1 vs v2 → Incidents → "Fire test alert" → log in as the paged engineer → Acknowledge → Resolve.
+
+---
+
+## API overview
+
+All routes are under `/api`. Everything except health, login and sign-up requires authentication. Writes to configuration require the admin role.
+
+| Method | Route | Purpose |
+|---|---|---|
+| POST | `/auth/signup`, `/auth/login`, `/auth/logout` · GET `/auth/me` | Accounts |
+| GET/POST/PATCH/DELETE | `/teams`, `/members`, `/services`, `/rotations`, `/overrides`, `/policies` | CRUD (team-scoped) |
+| GET | `/teams/:id/oncall?at=` | Who is on call at a time |
+| GET | `/teams/:id/gaps?from=&to=` | Coverage gaps (max 90 days) |
+| POST | `/teams/:id/simulate` | Replay alerts against a policy (admin) |
+| POST | `/teams/:id/compare` | Compare two policies (admin) |
+| POST | `/teams/:id/alerts` | Ingest an alert (idempotent by `idempotencyKey`) |
+| GET | `/incidents`, `/incidents/mine`, `/incidents/:id` | Incidents (engineers see only theirs) |
+| POST | `/incidents/:id/ack`, `/resolve`, `/notes` | Incident actions |
+| GET | `/services/:id/impact` | Services that depend on this one |
+| GET | `/teams/:id/analytics`, `/analytics/mine`, `/shifts/mine` | Analytics and personal views |
+
+**Error format:** every error returns `{ "error": "<message>" }` with a meaningful status: 400 validation, 401 not logged in, 403 wrong role, 404 not found or another team's data, 409 duplicate or conflicting update, 429 rate limited.
+
+---
+
+## Testing and debugging
+
+### Running the tests
+```bash
+cd server
+npm test -- --runInBand          # all tests (unit, property-based, API, workflows)
+npm run verify:idempotency       # 10 concurrent identical alerts → exactly 1 incident
+```
+CI runs the server tests, the idempotency check and the client build on every push. Latest output: [docs/test-output.txt](docs/test-output.txt).
+
+### What is tested
+| Level | Coverage | Tools |
+|---|---|---|
+| Unit (engine) | Exact handover boundaries, overlapping overrides, everyone on leave, wrap-around, invalid input, escalation timing (ack exactly at the timeout counts as late), skipped levels, skill routing, gap merging, dependency cycles, SLA, fairness weights | Jest, **80% engine coverage enforced** |
+| Property-based | The resolver only ever returns a member of the rotation or an active swap (1,000 random schedules); the simulator is deterministic and never mutates its input (500 random inputs) | fast-check |
+| API + database | Validation (400), auth (401), roles (403), **Team A cannot read Team B's data (404)**, duplicate rotation (409), on-call, simulate, incident lifecycle | Supertest + in-memory MongoDB |
+| Workflows | End-to-end journeys through the API: setup → on-call → leave → alert → duplicate alert → escalation → ack → resolve | Supertest |
+| Concurrency | 10 simultaneous identical alerts, 5 bursts. **With the unique index removed, the check fails 10/10**, which proves it tests the right thing. | Node script |
+
+### Manual workflow checklist (verified in the browser)
+- [x] Sign up → new empty team; log out → protected pages redirect to login
+- [x] Overview shows who is on call and "covering for" when someone is on leave
+- [x] Leave with end before start → validation error; leave that creates a gap → warning
+- [x] Game-day preset → escalation timeline; Compare → verdict
+- [x] Fire alert → assigned → ack → resolve, with notifications and timeline
+- [x] Engineer cannot open admin pages and gets 403 from admin APIs
+
+### Bugs found and fixed
+| Bug | Cause | Fix |
+|---|---|---|
+| Every API route returned 500, including `/api/health` | `express-mongo-sanitize` assigns to `req.query`, which is read-only in Express 5 | Make `req.query` writable before the sanitizer runs |
+| API tests could not connect to the test database | Default in-memory MongoDB 8.x binary failed the handshake with the driver Mongoose pins | Pinned the test server to MongoDB 7.0.14 and fixed the Jest setup |
+| The seed script would have deleted other teams' real data on the shared Atlas cluster | It cleared every collection | Seed now replaces only the demo team |
+| Updating a service without `dependsOn` wiped its dependencies | Partial updates overwrote list fields | Lists are kept unless sent |
+| Incident list showed the oldest incidents first and skipped overdue escalations | Missing sort; escalation not applied on load | Newest first; overdue escalations applied when loading |
+| Escalation used the raw, unvalidated `firedAt` | Input passed through before validation | Uses the validated date |
+| The idempotency check could pass by luck | Requests didn't truly overlap | Open connections first; repeat 5 bursts of 10 |
+| CI would fail on Linux | Lockfile listed only the Windows build of a Jest dependency | Added the other platform entries |
+
+---
+
+## Known limitations
+- One rotation per team (layered or follow-the-sun rotations are future work)
+- All scheduling is in UTC; members' timezones are stored but not used for display
+- Fairness scores cover all time (no "last 30 days" filter yet), and the swap suggestion does not check skills
+- Temporary passwords cannot be changed yet
+- Notifications are in-app only (no email, SMS or phone)
+- Behind a reverse proxy, Express `trust proxy` must be set for per-client rate limits
+- No browser end-to-end tests yet; workflows are tested through the API
+- The JavaScript bundle is larger than ideal (no code-splitting yet)
+
+**Future work:** layered rotations, timezone-aware display, email/Slack notifications, API keys for monitoring integrations, Playwright E2E tests, Docker setup.
+
+---
+
+## AI development experience (Code0)
+
+I used the **Code0 (CodeZero) VS Code extension** as my main development assistant. My workflow: I wrote a short, specific prompt; Code0 read the codebase, often proposed a plan or asked me questions where the spec was ambiguous; I made the decisions, reviewed every change, and verified it myself (running tests, hand-checking edge cases, testing in the browser) before committing. Approved Code0 plans are in [docs/code0](docs/code0).
+
+### 1. Building the on-call resolver with boundary tests
+- **Task:** a pure function `whoIsOnCall({rotation, overrides}, atTime)` with daily/weekly rotations, half-open override intervals and a deterministic tie-break, plus Jest tests.
+- **How Code0 helped:** wrote the function and, through its test-writer agent, drafted 15 tests covering exact handover boundaries, override edges, overlapping overrides, everyone on leave and invalid input.
+- **What I verified:** hand-checked a weekly rotation with 3 members (weeks 0, 1, 2, 3 → members 0, 1, 2, 0); changed `<` to `<=` in the boundary check to confirm a test fails; confirmed no Express or Mongoose imports.
+- **Outcome:** 15/15 tests passing; the resolver is the foundation every other feature uses.
+
+### 2. Escalation engine with explicit design decisions
+- **Task:** simulate primary → secondary → manager escalation from timestamps only.
+- **How Code0 helped:** it noticed the models folder was empty (an earlier step hadn't completed) and **asked me** how to proceed instead of guessing; I chose to create all six models. It also stated two decisions the spec left open: leave is checked at the alert time, and a skipped level still uses up its timeout.
+- **What I verified:** worked through the manager-timing math by hand (paged at 0, 15, 35 minutes); checked that an ack exactly at the timeout counts as late.
+- **Outcome:** 25 tests passing; both decisions documented in [docs/adr](docs/adr).
+
+### 3. Refactoring and new engine modules (routing, coverage)
+- **Task:** skill-based routing and coverage gap detection, reusing existing logic.
+- **How Code0 helped:** exported `isOnLeave` from the resolver and removed a duplicate copy in the escalation engine, and in doing so **found a latent bug** (an unvalidated date passed through). It built gap detection from breakpoints (handovers and override edges) instead of sampling every minute.
+- **What I verified:** checked the tricky cases (on-call member also on leave, a swap partly filling a gap, gaps before the rotation starts) and ran the full suite.
+- **Outcome:** 38 tests passing; one shared leave check across the engine.
+
+### 4. REST API design and database integration
+- **Task:** CRUD for all resources plus the on-call, gaps, simulate and compare endpoints, with validation.
+- **How Code0 helped:** produced a written plan with a **Decisions** section ([docs/code0/api-plan.md](docs/code0/api-plan.md)): one rotation per team, an explicit `policyId` for simulations, and an adapter layer converting ObjectIds to strings (the engine compares IDs with `===`, which silently fails between two ObjectId objects).
+- **What I verified:** on review I asked for a **unique index** on `Rotation.teamId` so two simultaneous requests can't both create a rotation, mapped to 409. I then seeded real data and called `GET /api/teams/:id/oncall`: it correctly returned the member covering for someone on leave.
+- **Outcome:** a working API on MongoDB Atlas; the decisions are recorded as ADRs.
+
+### 5. Debugging the test database setup
+- **Task:** get the API tests running against an in-memory MongoDB.
+- **How Code0 helped:** when the disk filled up mid-task (ENOSPC), it **stopped and reported it** instead of working around it. It then traced a connection failure to a version mismatch between the default MongoDB 8.x test binary and the driver version Mongoose uses, and pinned the test server to 7.0.14.
+- **What I verified:** freed disk space, re-ran the suite, and kept CI on Ubuntu 22.04 because 7.0.14 has no build for 24.04.
+- **Outcome:** a reproducible test database for local runs and CI ([docs/code0/debugging.md](docs/code0/debugging.md)).
+
+**Also built with Code0:** the React client (pages, presets, verdict, gap warning, UI polish), the incidents feature and the seed data. Each has an approved plan in `docs/code0/`. After the Code0 monthly usage limit ran out near the end, I finished documentation tooling with another assistant, following the same review-and-verify process.
+
+**What I learned:** AI is most useful when the prompt is narrow and the code has tests to check it against. The most valuable moments were when Code0 asked a question or flagged a problem (empty models folder, full disk, a destructive seed) rather than silently guessing.
+
+---
+
+## Further documentation
+- [Product requirements](docs/PRD.md)
+- [Architecture decision records](docs/adr)
+- [Code0 plans and debugging notes](docs/code0)
+- [Test output](docs/test-output.txt)
