@@ -7,7 +7,7 @@ const level = z.object({
 });
 
 const create = z.object({
-  teamId: objectId,
+  teamId: objectId.optional(),
   version: z.number().int().min(1),
   levels: z.array(level).min(1),
 });

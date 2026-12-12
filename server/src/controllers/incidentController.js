@@ -20,7 +20,7 @@ async function listForQuery(filter, req, res) {
 }
 
 async function list(req, res) {
-  return listForQuery({}, req, res);
+  return listForQuery({ teamId: req.user.teamId }, req, res);
 }
 
 async function mine(req, res) {
@@ -30,7 +30,7 @@ async function mine(req, res) {
 }
 
 async function getById(req, res, next) {
-  let incident = await Incident.findById(req.params.id);
+  let incident = await Incident.findOne({ _id: req.params.id, teamId: req.user.teamId });
   if (!incident) return next(notFound('Incident not found'));
   incident = await advanceAndPersist(incident);
   if (!incident) return next(notFound('Incident not found'));
@@ -38,7 +38,7 @@ async function getById(req, res, next) {
 }
 
 async function ack(req, res, next) {
-  let incident = await Incident.findById(req.params.id);
+  let incident = await Incident.findOne({ _id: req.params.id, teamId: req.user.teamId });
   if (!incident) return next(notFound('Incident not found'));
   incident = await advanceAndPersist(incident);
   if (!incident) return next(notFound('Incident not found'));
@@ -52,7 +52,7 @@ async function ack(req, res, next) {
 
   const now = new Date();
   const acknowledged = await Incident.findOneAndUpdate(
-    { _id: incident._id, status: 'triggered', level: incident.level },
+    { _id: incident._id, teamId: req.user.teamId, status: 'triggered', level: incident.level },
     {
       $set: { status: 'acknowledged', assignedTo: memberId, escalateAt: null },
       $push: { events: { type: 'acknowledged', actor: req.user._id, at: now, note: null } },
@@ -64,7 +64,7 @@ async function ack(req, res, next) {
 }
 
 async function resolve(req, res, next) {
-  let incident = await Incident.findById(req.params.id);
+  let incident = await Incident.findOne({ _id: req.params.id, teamId: req.user.teamId });
   if (!incident) return next(notFound('Incident not found'));
   incident = await advanceAndPersist(incident);
   if (!incident) return next(notFound('Incident not found'));
@@ -80,7 +80,7 @@ async function resolve(req, res, next) {
 
   const now = new Date();
   const resolved = await Incident.findOneAndUpdate(
-    { _id: incident._id, status: { $in: ['triggered', 'acknowledged'] }, level: incident.level },
+    { _id: incident._id, teamId: req.user.teamId, status: { $in: ['triggered', 'acknowledged'] }, level: incident.level },
     {
       $set: { status: 'resolved', escalateAt: null },
       $push: { events: { type: 'resolved', actor: req.user._id, at: now, note: null } },
@@ -92,13 +92,13 @@ async function resolve(req, res, next) {
 }
 
 async function addNote(req, res, next) {
-  let incident = await Incident.findById(req.params.id);
+  let incident = await Incident.findOne({ _id: req.params.id, teamId: req.user.teamId });
   if (!incident) return next(notFound('Incident not found'));
   incident = await advanceAndPersist(incident);
   if (!incident) return next(notFound('Incident not found'));
 
   const updated = await Incident.findOneAndUpdate(
-    { _id: incident._id },
+    { _id: incident._id, teamId: req.user.teamId },
     {
       $push: {
         events: { type: 'note', actor: req.user._id, at: new Date(), note: req.body.text },

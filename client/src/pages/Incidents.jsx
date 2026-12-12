@@ -69,6 +69,7 @@ export default function Incidents() {
   const [incidentsList, setIncidentsList] = useState(null);
   const [members, setMembers] = useState(null);
   const [services, setServices] = useState(null);
+  const [impactByService, setImpactByService] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [firing, setFiring] = useState(false);
@@ -83,7 +84,14 @@ export default function Incidents() {
       membersApi.list(),
       servicesApi.list(),
     ]);
-    setIncidentsList(incidentsData.filter((i) => i.teamId === team._id));
+    const teamIncidents = incidentsData.filter((i) => i.teamId === team._id);
+    const serviceIds = [...new Set(teamIncidents.map((i) => i.serviceId))];
+    // Impact is supplementary: a failed lookup must not block the incident list.
+    const impacts = await Promise.all(
+      serviceIds.map((id) => servicesApi.impact(id).catch(() => null))
+    );
+    setImpactByService(Object.fromEntries(serviceIds.map((id, i) => [id, impacts[i]])));
+    setIncidentsList(teamIncidents);
     setMembers(membersData.filter((m) => m.teamId === team._id));
     setServices(servicesData.filter((s) => s.ownerTeamId === team._id));
   }
@@ -195,6 +203,7 @@ export default function Incidents() {
         <div className="incidents-list">
           {(incidentsList || []).map((incident) => {
             const sla = getSlaDisplay(incident, clock);
+            const impact = impactByService[incident.serviceId];
             return (
             <div
               className={`card incidents-item status-row-${incident.status}`}
@@ -216,6 +225,13 @@ export default function Incidents() {
               <span className={`badge incident-sla-badge${sla.breached ? ' breached' : ''}`}>
                 {sla.label}
               </span>
+
+              {impact === null && <p className="incident-impact">Also affected: unavailable</p>}
+              {impact?.length > 0 && (
+                <p className="incident-impact">
+                  Also affected: {impact.map((service) => service.name).join(', ')}
+                </p>
+              )}
 
               {servicesById[incident.serviceId]?.runbook && (
                 <div className="incident-runbook">

@@ -25,7 +25,7 @@ function noonUtc(date) {
 }
 
 export default function Schedule() {
-  const { team, readOnly } = useOutletContext();
+  const { team, user } = useOutletContext();
   const showToast = useToast();
   const [members, setMembers] = useState(null);
   const [rotation, setRotation] = useState(null);
@@ -92,6 +92,10 @@ export default function Schedule() {
 
   const membersById = Object.fromEntries((members || []).map((m) => [m._id, m.name]));
 
+  // Engineers manage their own overrides; admins manage everyone's.
+  const canManage = (memberId) => user.role === 'admin' || memberId === user.memberId;
+  const manageableMembers = (members || []).filter((m) => canManage(m._id));
+
   const coverageDays = (timelineDays || []).map((day) => ({
     date: day.date,
     isGap: !day.memberId,
@@ -132,18 +136,14 @@ export default function Schedule() {
         membersById={membersById}
         onDelete={handleDelete}
         deletingId={deletingId}
-        canEdit={!readOnly}
+        canDelete={(o) => canManage(o.memberId)}
       />
 
-      {!readOnly && (
-        <>
-          <h2 className="section-title">Add override</h2>
-          {members && members.length > 0 ? (
-            <OverrideForm teamId={team._id} members={members} onCreated={handleCreated} onError={setError} />
-          ) : (
-            <EmptyState message="Add members to this team before creating overrides." />
-          )}
-        </>
+      <h2 className="section-title">Add override</h2>
+      {manageableMembers.length > 0 ? (
+        <OverrideForm teamId={team._id} members={manageableMembers} onCreated={handleCreated} onError={setError} />
+      ) : (
+        <EmptyState message="Add members to this team before creating overrides." />
       )}
     </div>
   );

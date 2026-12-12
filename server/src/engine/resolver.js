@@ -44,6 +44,7 @@ function isOnLeave(overrides, memberId, atTime) {
 }
 
 function resolveRotation(rotation, overrides, atTime) {
+  if (!rotation) return null;
   const { startAt, type, memberOrder } = rotation;
 
   if (!memberOrder || memberOrder.length === 0) return null;

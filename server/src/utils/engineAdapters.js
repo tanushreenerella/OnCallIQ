@@ -32,6 +32,7 @@ function toEngineServices(services) {
   return (services || []).map((s) => ({
     id: s._id.toString(),
     requiredSkill: s.requiredSkill,
+    dependsOn: (s.dependsOn || []).map((id) => id.toString()),
   }));
 }
 

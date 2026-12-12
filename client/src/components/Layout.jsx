@@ -11,6 +11,7 @@ export default function Layout({ team, user }) {
     ? [
         { to: '/', label: 'Overview', end: true },
         { to: '/schedule', label: 'Schedule' },
+        { to: '/members', label: 'Members' },
         { to: '/gaps', label: 'Gaps' },
         { to: '/simulator', label: 'Simulator' },
         { to: '/compare', label: 'Compare' },
@@ -55,7 +56,7 @@ export default function Layout({ team, user }) {
         <div className="content-toolbar">
           <NotificationBell user={user} />
         </div>
-        <Outlet context={{ team, readOnly: !isAdmin, user }} />
+        <Outlet context={{ team, user }} />
       </main>
     </div>
   );

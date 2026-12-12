@@ -15,6 +15,12 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
+// Express 5 exposes req.query as a getter only, but express-mongo-sanitize
+// assigns to it and would throw on every request. Make it writable first.
+app.use((req, res, next) => {
+  Object.defineProperty(req, 'query', { value: req.query, writable: true, configurable: true, enumerable: true });
+  next();
+});
 app.use(mongoSanitize());
 app.use(morgan('dev'));
 

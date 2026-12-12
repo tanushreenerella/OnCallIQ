@@ -9,6 +9,7 @@ export function getErrorMessage(err) {
 export const auth = {
   me: () => api.get('/auth/me').then((res) => res.data.user),
   login: (credentials) => api.post('/auth/login', credentials).then((res) => res.data.user),
+  signup: (details) => api.post('/auth/signup', details).then((res) => res.data.user),
   logout: () => api.post('/auth/logout').then((res) => res.data),
 };
 
@@ -37,7 +38,10 @@ export const teams = {
 };
 
 export const members = crud('members');
-export const services = crud('services');
+export const services = {
+  ...crud('services'),
+  impact: (id) => api.get(`/services/${id}/impact`).then((res) => res.data),
+};
 export const rotations = crud('rotations');
 export const overrides = crud('overrides');
 export const policies = crud('policies');

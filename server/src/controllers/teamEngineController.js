@@ -23,8 +23,12 @@ const {
 } = require('../utils/engineAdapters');
 const { notFound, httpError } = require('../utils/httpErrors');
 
-async function loadTeamAndRotation(teamId) {
-  const team = await Team.findById(teamId);
+function findOwnTeam(req) {
+  return Team.findOne({ $and: [{ _id: req.params.id }, { _id: req.user.teamId }] });
+}
+
+async function loadTeamAndRotation(req) {
+  const team = await findOwnTeam(req);
   if (!team) return { error: notFound('Team not found') };
 
   const rotation = await Rotation.findOne({ teamId: team._id });
@@ -34,13 +38,16 @@ async function loadTeamAndRotation(teamId) {
 }
 
 async function getOncall(req, res, next) {
-  const { team, rotation, error } = await loadTeamAndRotation(req.params.id);
-  if (error) return next(error);
+  const team = await findOwnTeam(req);
+  if (!team) return next(notFound('Team not found'));
+
+  // A new team has no rotation yet: nobody is on call, which is not an error.
+  const rotation = await Rotation.findOne({ teamId: team._id });
 
   const overrides = await Override.find({ teamId: team._id });
 
   const result = whoIsOnCall(
-    { rotation: toEngineRotation(rotation), overrides: toEngineOverrides(overrides) },
+    { rotation: rotation && toEngineRotation(rotation), overrides: toEngineOverrides(overrides) },
     req.query.at
   );
 
@@ -48,15 +55,18 @@ async function getOncall(req, res, next) {
 }
 
 async function getGaps(req, res, next) {
-  const { team, rotation, error } = await loadTeamAndRotation(req.params.id);
-  if (error) return next(error);
+  const team = await findOwnTeam(req);
+  if (!team) return next(notFound('Team not found'));
+
+  // A new team has no rotation yet: nobody is on call, which is not an error.
+  const rotation = await Rotation.findOne({ teamId: team._id });
 
   const overrides = await Override.find({ teamId: team._id });
 
   let gaps;
   try {
     gaps = findCoverageGaps(
-      { rotation: toEngineRotation(rotation), overrides: toEngineOverrides(overrides) },
+      { rotation: rotation && toEngineRotation(rotation), overrides: toEngineOverrides(overrides) },
       req.query.from,
       req.query.to
     );
@@ -69,7 +79,7 @@ async function getGaps(req, res, next) {
 }
 
 async function simulate(req, res, next) {
-  const { team, rotation, error } = await loadTeamAndRotation(req.params.id);
+  const { team, rotation, error } = await loadTeamAndRotation(req);
   if (error) return next(error);
 
   const policy = await EscalationPolicy.findOne({ _id: req.body.policyId, teamId: team._id });
@@ -94,7 +104,7 @@ async function simulate(req, res, next) {
 }
 
 async function compare(req, res, next) {
-  const { team, rotation, error } = await loadTeamAndRotation(req.params.id);
+  const { team, rotation, error } = await loadTeamAndRotation(req);
   if (error) return next(error);
 
   const [policyA, policyB] = await Promise.all([
@@ -126,7 +136,7 @@ async function compare(req, res, next) {
 }
 
 async function createAlert(req, res, next) {
-  const team = await Team.findById(req.params.id);
+  const team = await findOwnTeam(req);
   if (!team) return next(notFound('Team not found'));
 
   const service = await Service.findOne({ _id: req.body.serviceId, ownerTeamId: team._id });

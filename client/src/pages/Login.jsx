@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { getErrorMessage } from '../api';
 import { useAuth } from '../context/AuthContext';
 import Alert from '../components/Alert';
 import './Login.css';
+
+const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
 
 const DEMO_USERS = [
   { name: 'Admin', email: 'admin@oncalliq.demo', role: 'admin' },
@@ -46,20 +48,24 @@ export default function Login() {
       <section className="login-card card">
         <div className="login-eyebrow">ONCALLIQ</div>
         <h1>Sign in</h1>
-        <p className="login-intro">Choose a demo account or enter your credentials.</p>
-        <div className="login-demo-users" aria-label="Demo users">
-          {DEMO_USERS.map((user) => (
-            <button
-              className={`login-demo-user${email === user.email ? ' selected' : ''}`}
-              key={user.email}
-              type="button"
-              onClick={() => selectDemo(user)}
-            >
-              <span>{user.name}</span>
-              <small>{user.role}</small>
-            </button>
-          ))}
-        </div>
+        <p className="login-intro">
+          {DEMO_MODE ? 'Choose a demo account or enter your credentials.' : 'Enter your credentials.'}
+        </p>
+        {DEMO_MODE && (
+          <div className="login-demo-users" aria-label="Demo users">
+            {DEMO_USERS.map((user) => (
+              <button
+                className={`login-demo-user${email === user.email ? ' selected' : ''}`}
+                key={user.email}
+                type="button"
+                onClick={() => selectDemo(user)}
+              >
+                <span>{user.name}</span>
+                <small>{user.role}</small>
+              </button>
+            ))}
+          </div>
+        )}
         <form className="login-form" onSubmit={handleSubmit}>
           <label>
             Email
@@ -86,7 +92,8 @@ export default function Login() {
             {submitting ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
-        <p className="login-demo-password">Demo password: <strong>demo1234</strong></p>
+        {DEMO_MODE && <p className="login-demo-password">Demo password: <strong>demo1234</strong></p>}
+        <p className="login-switch">New here? <Link to="/signup">Create a team</Link></p>
       </section>
     </main>
   );

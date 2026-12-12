@@ -1,14 +1,18 @@
 const { z } = require('zod');
 const { objectId } = require('./common');
 
-const create = z.object({
+const fields = z.object({
   name: z.string().min(1),
-  ownerTeamId: objectId,
+  ownerTeamId: objectId.optional(),
   requiredSkill: z.string().min(1),
-  dependsOn: z.array(objectId).default([]),
+  dependsOn: z.array(objectId),
   runbook: z.string().min(1),
 });
 
-const update = create.partial();
+const create = fields.extend({ dependsOn: fields.shape.dependsOn.default([]) });
+
+// Built from the default-free fields: zod applies defaults inside .partial(),
+// which would reset dependsOn whenever the caller left it out.
+const update = fields.partial();
 
 module.exports = { create, update };

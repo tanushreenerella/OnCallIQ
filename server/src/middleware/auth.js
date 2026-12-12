@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { isDisabledDemoAccount } = require('../config/demo');
 
 const COOKIE_NAME = 'oncalliq_token';
 
@@ -12,7 +13,7 @@ async function authenticate(req, res, next) {
     const user = await User.findById(payload.sub)
       .select('name email role memberId teamId')
       .lean();
-    if (!user) return res.status(401).json({ error: 'Authentication required' });
+    if (!user || isDisabledDemoAccount(user.email)) return res.status(401).json({ error: 'Authentication required' });
     req.user = user;
     return next();
   } catch {
@@ -20,11 +21,13 @@ async function authenticate(req, res, next) {
   }
 }
 
-function requireAdmin(req, res, next) {
-  if (req.user?.role !== 'admin') {
-    return res.status(403).json({ error: 'Admin access required' });
-  }
-  return next();
+function requireRole(...roles) {
+  return (req, res, next) => {
+    if (!roles.includes(req.user?.role)) {
+      return res.status(403).json({ error: `Requires role: ${roles.join(' or ')}` });
+    }
+    return next();
+  };
 }
 
 function cookieOptions() {
@@ -36,4 +39,4 @@ function cookieOptions() {
   };
 }
 
-module.exports = { COOKIE_NAME, authenticate, requireAdmin, cookieOptions };
+module.exports = { COOKIE_NAME, authenticate, requireRole, cookieOptions };

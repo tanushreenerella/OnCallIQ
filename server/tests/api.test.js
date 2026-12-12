@@ -1,18 +1,24 @@
-const request = require('supertest');
-const app = require('../src/app');
+const User = require('../src/models/User');
 const db = require('./setup/db');
+const { signup, addEngineer } = require('./setup/auth');
 
 jest.setTimeout(60000);
 
-// TODO: mongodb-memory-server's connection fails under Jest with
-// "MongooseServerSelectionError: Missing required sub-document 'driver' in
-// the client metadata document", even with testEnvironment set to "node" and
-// pinning the server binary to 7.0.14. The same connect() call succeeds
-// outside Jest (plain `node -e`), so this looks like a Jest/driver
-// interaction bug rather than an app or version-pinning issue. Skipped until
-// resolved; see tests/setup/db.js.
+const START = '2026-01-01T00:00:00.000Z';
+
+let admin;
+let teamId;
+let alice;
+
 beforeAll(async () => {
   await db.connect();
+});
+
+beforeEach(async () => {
+  await User.init();
+  admin = await signup('admin@example.com');
+  teamId = admin.user.teamId;
+  alice = await addEngineer(admin, 'alice@example.com', { name: 'Alice', skills: ['db'] });
 });
 
 afterEach(async () => {
@@ -23,115 +29,71 @@ afterAll(async () => {
   await db.closeDatabase();
 });
 
-describe.skip('Teams API', () => {
+const addRotation = () =>
+  admin.agent
+    .post('/api/rotations')
+    .send({ teamId, type: 'daily', startAt: START, memberOrder: [alice.user.memberId] });
+
+const addService = async () => {
+  const res = await admin.agent
+    .post('/api/services')
+    .send({ name: 'svc', ownerTeamId: teamId, requiredSkill: 'db', runbook: 'r' });
+  return res.body._id;
+};
+
+describe('Teams API', () => {
   test('creates a team with a valid body, rejects an invalid one', async () => {
-    const bad = await request(app).post('/api/teams').send({});
+    const bad = await admin.agent.post('/api/teams').send({});
     expect(bad.status).toBe(400);
 
-    const good = await request(app).post('/api/teams').send({ name: 'Platform' });
+    const good = await admin.agent.post('/api/teams').send({ name: 'Platform' });
     expect(good.status).toBe(201);
     expect(good.body.name).toBe('Platform');
     expect(good.body._id).toBeDefined();
   });
 });
 
-describe.skip('Rotations API', () => {
+describe('Rotations API', () => {
   test('rejects a second rotation for the same team with 409', async () => {
-    const team = await request(app).post('/api/teams').send({ name: 'T' });
-    const teamId = team.body._id;
-    const member = await request(app)
-      .post('/api/members')
-      .send({ name: 'Alice', teamId, timezone: 'UTC' });
-    const memberId = member.body._id;
-
-    const first = await request(app).post('/api/rotations').send({
-      teamId,
-      type: 'daily',
-      startAt: '2026-01-01T00:00:00.000Z',
-      memberOrder: [memberId],
-    });
-    expect(first.status).toBe(201);
-
-    const second = await request(app).post('/api/rotations').send({
-      teamId,
-      type: 'daily',
-      startAt: '2026-01-01T00:00:00.000Z',
-      memberOrder: [memberId],
-    });
-    expect(second.status).toBe(409);
+    expect((await addRotation()).status).toBe(201);
+    expect((await addRotation()).status).toBe(409);
   });
 });
 
-describe.skip('Overrides API', () => {
+describe('Overrides API', () => {
   test('rejects an override whose "to" is not after "from"', async () => {
-    const team = await request(app).post('/api/teams').send({ name: 'T' });
-    const teamId = team.body._id;
-    const member = await request(app)
-      .post('/api/members')
-      .send({ name: 'Alice', teamId, timezone: 'UTC' });
-    const memberId = member.body._id;
-
-    const res = await request(app).post('/api/overrides').send({
+    const res = await admin.agent.post('/api/overrides').send({
       teamId,
-      memberId,
+      memberId: alice.user.memberId,
       kind: 'leave',
       from: '2026-01-02T00:00:00.000Z',
-      to: '2026-01-01T00:00:00.000Z',
+      to: START,
     });
-
     expect(res.status).toBe(400);
   });
 });
 
-describe.skip('Team engine endpoints', () => {
+describe('Team engine endpoints', () => {
   test('GET /teams/:id/oncall returns the on-call member', async () => {
-    const team = await request(app).post('/api/teams').send({ name: 'T' });
-    const teamId = team.body._id;
-    const alice = await request(app)
-      .post('/api/members')
-      .send({ name: 'Alice', teamId, timezone: 'UTC' });
-    const aliceId = alice.body._id;
-
-    await request(app)
-      .post('/api/rotations')
-      .send({ teamId, type: 'daily', startAt: '2026-01-01T00:00:00.000Z', memberOrder: [aliceId] });
-
-    const res = await request(app)
-      .get(`/api/teams/${teamId}/oncall`)
-      .query({ at: '2026-01-01T00:00:00.000Z' });
-
+    await addRotation();
+    const res = await admin.agent.get(`/api/teams/${teamId}/oncall`).query({ at: START });
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ memberId: aliceId, source: 'rotation' });
+    expect(res.body).toEqual({ memberId: alice.user.memberId, source: 'rotation' });
   });
 
   test('POST /teams/:id/simulate returns an escalation summary', async () => {
-    const team = await request(app).post('/api/teams').send({ name: 'T' });
-    const teamId = team.body._id;
-    const alice = await request(app)
-      .post('/api/members')
-      .send({ name: 'Alice', teamId, skills: ['db'], timezone: 'UTC' });
-    const aliceId = alice.body._id;
-    const service = await request(app)
-      .post('/api/services')
-      .send({ name: 'svc', ownerTeamId: teamId, requiredSkill: 'db', runbook: 'r' });
-    const serviceId = service.body._id;
-
-    await request(app)
-      .post('/api/rotations')
-      .send({ teamId, type: 'daily', startAt: '2026-01-01T00:00:00.000Z', memberOrder: [aliceId] });
-
-    const policy = await request(app)
+    const aliceId = alice.user.memberId;
+    const serviceId = await addService();
+    await addRotation();
+    const policy = await admin.agent
       .post('/api/policies')
       .send({ teamId, version: 1, levels: [{ role: 'primary', timeoutMin: 15 }] });
-    const policyId = policy.body._id;
 
-    const res = await request(app)
-      .post(`/api/teams/${teamId}/simulate`)
-      .send({
-        alerts: [{ id: 'a1', serviceId, firedAt: '2026-01-01T00:00:00.000Z' }],
-        policyId,
-        responseDelaysMin: { [aliceId]: 5 },
-      });
+    const res = await admin.agent.post(`/api/teams/${teamId}/simulate`).send({
+      alerts: [{ id: 'a1', serviceId, firedAt: START }],
+      policyId: policy.body._id,
+      responseDelaysMin: { [aliceId]: 5 },
+    });
 
     expect(res.status).toBe(200);
     expect(res.body.summary).toEqual({
@@ -145,38 +107,23 @@ describe.skip('Team engine endpoints', () => {
   });
 });
 
-describe.skip('Incidents API', () => {
-  test('posting the same idempotencyKey twice returns the same incident', async () => {
-    const team = await request(app).post('/api/teams').send({ name: 'T' });
-    const teamId = team.body._id;
-    const alice = await request(app)
-      .post('/api/members')
-      .send({ name: 'Alice', teamId, skills: ['db'], timezone: 'UTC' });
-    const aliceId = alice.body._id;
-    const service = await request(app)
-      .post('/api/services')
-      .send({ name: 'svc', ownerTeamId: teamId, requiredSkill: 'db', runbook: 'r' });
-    const serviceId = service.body._id;
+describe('Incidents API', () => {
+  test('dedupes alerts by key; the paged engineer can ack and resolve', async () => {
+    const serviceId = await addService();
+    await addRotation();
+    const alert = { serviceId, idempotencyKey: 'dedup-key-1', severity: 'high', firedAt: START };
 
-    await request(app)
-      .post('/api/rotations')
-      .send({ teamId, type: 'daily', startAt: '2026-01-01T00:00:00.000Z', memberOrder: [aliceId] });
-
-    const alertBody = {
-      serviceId,
-      idempotencyKey: 'dedup-key-1',
-      severity: 'high',
-      firedAt: '2026-01-01T00:00:00.000Z',
-    };
-
-    const first = await request(app).post(`/api/teams/${teamId}/alerts`).send(alertBody);
-    const second = await request(app).post(`/api/teams/${teamId}/alerts`).send(alertBody);
-
+    const first = await admin.agent.post(`/api/teams/${teamId}/alerts`).send(alert);
+    const second = await admin.agent.post(`/api/teams/${teamId}/alerts`).send(alert);
     expect(first.status).toBe(200);
     expect(second.status).toBe(200);
     expect(second.body._id).toBe(first.body._id);
 
-    const list = await request(app).get('/api/incidents');
+    const list = await admin.agent.get('/api/incidents');
     expect(list.body.filter((i) => i.idempotencyKey === 'dedup-key-1')).toHaveLength(1);
+
+    const path = `/api/incidents/${first.body._id}`;
+    expect((await alice.agent.post(`${path}/ack`)).status).toBe(200);
+    expect((await alice.agent.post(`${path}/resolve`)).status).toBe(200);
   });
 });

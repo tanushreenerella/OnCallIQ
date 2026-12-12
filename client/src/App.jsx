@@ -7,6 +7,8 @@ import Alert from './components/Alert';
 import Loading from './components/Loading';
 import EmptyState from './components/EmptyState';
 import Login from './pages/Login';
+import Signup from './pages/Signup';
+import Members from './pages/Members';
 import Overview from './pages/Overview';
 import Schedule from './pages/Schedule';
 import Simulator from './pages/Simulator';
@@ -44,6 +46,10 @@ function AuthenticatedApp({ user }) {
           path="overview"
           element={user.role === 'engineer' ? <Overview /> : <Navigate to="/" replace />}
         />
+        <Route
+          path="members"
+          element={user.role === 'admin' ? <Members /> : <Navigate to="/incidents" replace />}
+        />
         <Route path="schedule" element={<Schedule />} />
         <Route path="simulator" element={<Simulator />} />
         <Route path="compare" element={<Compare />} />
@@ -65,6 +71,7 @@ export default function App() {
   if (!user) {
     return (
       <Routes>
+        <Route path="/signup" element={<Signup />} />
         <Route path="*" element={<Login />} />
       </Routes>
     );

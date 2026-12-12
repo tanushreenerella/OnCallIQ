@@ -9,6 +9,7 @@ const Override = require('./models/Override');
 const Service = require('./models/Service');
 const EscalationPolicy = require('./models/EscalationPolicy');
 const User = require('./models/User');
+const { DEMO_PASSWORD, isDemoMode } = require('./config/demo');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -20,6 +21,9 @@ function lastMondayUTC(from = new Date()) {
 }
 
 async function seed() {
+  if (!isDemoMode()) {
+    throw new Error('Seeding wipes the database and creates demo accounts; set DEMO_MODE=true to allow it');
+  }
   await mongoose.connect(process.env.MONGO_URI);
 
   await Promise.all(
@@ -35,7 +39,7 @@ async function seed() {
     { name: 'Dave', teamId: team._id, skills: ['db', 'api'], timezone: 'UTC' },
   ]);
 
-  const passwordHash = await bcrypt.hash('demo1234', 10);
+  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
   await User.create([
     { name: 'Admin', email: 'admin@oncalliq.demo', passwordHash, role: 'admin', memberId: null, teamId: team._id },
     { name: 'Alice', email: 'alice@oncalliq.demo', passwordHash, role: 'engineer', memberId: alice._id, teamId: team._id },
@@ -120,7 +124,7 @@ async function seed() {
       {
         team: team._id.toString(),
         demoUsers: {
-          password: 'demo1234',
+          password: DEMO_PASSWORD,
           admin: 'admin@oncalliq.demo',
           engineers: [
             'alice@oncalliq.demo',

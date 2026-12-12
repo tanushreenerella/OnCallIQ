@@ -1,13 +1,17 @@
 const { z } = require('zod');
 const { objectId } = require('./common');
 
-const create = z.object({
-  teamId: objectId,
+const fields = z.object({
+  teamId: objectId.optional(),
   type: z.enum(['daily', 'weekly']),
   startAt: z.coerce.date(),
-  memberOrder: z.array(objectId).default([]),
+  memberOrder: z.array(objectId),
 });
 
-const update = create.partial();
+const create = fields.extend({ memberOrder: fields.shape.memberOrder.default([]) });
+
+// Built from the default-free fields: zod applies defaults inside .partial(),
+// which would empty memberOrder whenever the caller left it out.
+const update = fields.partial();
 
 module.exports = { create, update };

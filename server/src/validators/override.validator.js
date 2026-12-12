@@ -3,7 +3,7 @@ const { objectId } = require('./common');
 
 const create = z
   .object({
-    teamId: objectId,
+    teamId: objectId.optional(),
     memberId: objectId,
     from: z.coerce.date(),
     to: z.coerce.date(),
@@ -15,7 +15,7 @@ const create = z
 // provided on a partial update; the Override model's own validator catches
 // it at save time since controllers load + set + save the full document.
 const update = z.object({
-  teamId: objectId,
+  teamId: objectId.optional(),
   memberId: objectId,
   from: z.coerce.date(),
   to: z.coerce.date(),

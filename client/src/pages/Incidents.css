@@ -21,6 +21,13 @@
   margin-right: var(--space-2);
 }
 
+.incident-impact {
+  margin-bottom: var(--space-3);
+  color: var(--text-h);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
 .incident-runbook {
   margin-bottom: var(--space-3);
   padding: 10px 12px;
