@@ -9,8 +9,8 @@ export default function CoverageBand({ days }) {
         {days.map((day) => (
           <div
             key={day.date.toISOString()}
-            className={`timeline-cell${day.isGap ? ' timeline-cell-gap' : ''}`}
-            title={formatDateTime(day.date)}
+            className={`timeline-cell${day.isGap ? ' timeline-cell-gap' : ' timeline-cell-covered'}`}
+            title={`${formatDateTime(day.date)} · ${day.isGap ? 'Gap' : 'Covered'}`}
           />
         ))}
       </div>

@@ -1,31 +1,21 @@
-.section-title {
-  margin-top: 24px;
-}
-
-.simulator-policy-select {
-  gap: 0;
-}
-
-.simulator-presets {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.simulator-presets .button {
-  background: var(--surface);
-  color: var(--accent);
-  border: 1px solid var(--border);
-}
-
-.simulator-presets .button:hover {
-  background: var(--accent-bg);
-}
-
-.simulator-run {
-  margin-top: 20px;
-}
-
-.simulator-result {
-  margin-top: 8px;
-}
+.simulator-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:18px; }
+.simulator-config,.simulator-result-panel { min-width:0; }
+.simulator-config > .section-title:first-child { margin-top:0; }
+.simulator-result-panel { position:sticky; top:20px; }
+.simulator-result-panel > h2 { margin:0; }
+.simulator-result-panel .empty-state { margin-top:16px; }
+.simulator-presets { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.simulator-preset { display:flex; min-width:0; flex-direction:column; align-items:flex-start; gap:4px; padding:11px 12px; border:1px solid var(--border); border-radius:9px; background:#fff; color:var(--text-h); text-align:left; }
+.simulator-preset:hover:not(:disabled) { border-color:#c7c3f4; background:#fbfaff; }
+.simulator-preset:disabled { cursor:default; opacity:.55; }
+.simulator-preset strong { font-size:12px; font-weight:650; }
+.simulator-preset span { color:var(--text-muted); font-size:10px; line-height:1.4; }
+.simulator-policy-select { gap:0; }
+.simulator-run { margin-top:18px; }
+.simulator-result { margin-top:8px; }
+.simulator-result .section-title { margin:20px 0 10px; }
+.simulator .alert-builder > .button-small { padding:5px 10px; font-size:11px; }
+.simulator .button-secondary { border:1px solid var(--border); background:#fff; color:var(--accent); box-shadow:none; }
+.simulator .button-secondary:hover:not(:disabled) { background:var(--accent-bg); }
+@media(max-width:900px) { .simulator-layout { grid-template-columns:minmax(0,1fr); }.simulator-result-panel { position:static; }.simulator-config { order:0; }.simulator-result-panel { order:1; } }
+@media(max-width:520px) { .simulator-presets { grid-template-columns:minmax(0,1fr); } }

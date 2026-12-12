@@ -1,14 +1,9 @@
 import { useEffect, useState } from 'react';
 import { teams, getErrorMessage } from '../api';
-import SourceBadge from './SourceBadge';
 import Loading from './Loading';
 import Alert from './Alert';
 import EmptyState from './EmptyState';
-import { formatDateTime } from '../utils/format';
-
-function noonUtc(date) {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 12));
-}
+import { sampleLocalDays, formatDayLabel } from '../utils/scheduleDates';
 
 export default function WeekStrip({ teamId, membersById }) {
   const [days, setDays] = useState(null);
@@ -16,13 +11,7 @@ export default function WeekStrip({ teamId, membersById }) {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const today = new Date();
-    const dates = Array.from({ length: 7 }, (_, i) => {
-      if (i === 0) return today;
-      const d = new Date(today);
-      d.setUTCDate(d.getUTCDate() + i);
-      return noonUtc(d);
-    });
+    const dates = sampleLocalDays(7);
 
     Promise.all(
       dates.map((date) =>
@@ -39,16 +28,18 @@ export default function WeekStrip({ teamId, membersById }) {
   if (!days || days.length === 0) return <EmptyState message="No upcoming on-call data." />;
 
   return (
-    <div className="week-strip">
-      {days.map(({ date, result }) => (
-        <div className="card week-day" key={date.toISOString()}>
-          <div className="week-day-date">
-            {formatDateTime(date)}
-          </div>
+      <div className="week-strip">
+      {days.map(({ date, result }, index) => (
+        <div className={`card week-day${index === 0 ? ' is-today' : ''}`} key={date.toISOString()}>
+          <div className="week-day-date">{formatDayLabel(date, index === 0)}</div>
           {result && result.memberId ? (
             <>
               <div className="week-day-name">{membersById[result.memberId] || result.memberId}</div>
-              <SourceBadge source={result.source} />
+              {(result.source === 'override' || result.coveredFor) && (
+                <span className={`badge ${result.source === 'override' ? 'badge-override' : 'badge-rotation'}`}>
+                  {result.source === 'override' ? 'Override' : 'Covering'}
+                </span>
+              )}
             </>
           ) : (
             <div className="week-day-name week-day-empty">No coverage</div>

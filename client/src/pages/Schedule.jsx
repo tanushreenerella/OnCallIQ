@@ -15,14 +15,11 @@ import OverridesTable from '../components/OverridesTable';
 import OverrideForm from '../components/OverrideForm';
 import CoverageBand from '../components/CoverageBand';
 import MemberTimeline from '../components/MemberTimeline';
+import { formatDayLabel, sampleLocalDays } from '../utils/scheduleDates';
 import { useToast } from '../hooks/useToast';
 import './Schedule.css';
 
 const TIMELINE_DAYS = 14;
-
-function noonUtc(date) {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 12));
-}
 
 export default function Schedule() {
   const { team, user } = useOutletContext();
@@ -45,12 +42,7 @@ export default function Schedule() {
     setRotation(rotationsList.find((r) => r.teamId === team._id) || null);
     setOverrides(overridesList.filter((o) => o.teamId === team._id));
 
-    const today = new Date();
-    const dates = Array.from({ length: TIMELINE_DAYS }, (_, i) => {
-      const d = new Date(today);
-      d.setUTCDate(d.getUTCDate() + i);
-      return noonUtc(d);
-    });
+    const dates = sampleLocalDays(TIMELINE_DAYS);
     const oncallResults = await Promise.all(
       dates.map((date) => teams.getOncall(team._id, date.toISOString()))
     );
@@ -110,11 +102,22 @@ export default function Schedule() {
 
       <h2 className="section-title">Next 14 days</h2>
       <div className="card timeline">
+        <div className="timeline-date-row">
+          <div className="timeline-row-label">Team</div>
+          <div className="timeline-row-cells">
+            {(timelineDays || []).map((day, index) => (
+              <div key={day.date.toISOString()} className={`timeline-date${index === 0 ? ' is-today' : ''}`}>
+                {formatDayLabel(day.date, index === 0)}
+              </div>
+            ))}
+          </div>
+        </div>
         <CoverageBand days={coverageDays} />
         {(members || []).map((member) => (
           <MemberTimeline
             key={member._id}
             name={member.name}
+            fullName={member.name}
             days={(timelineDays || []).map((day) => ({
               date: day.date,
               isOnCall: day.memberId === member._id,
@@ -128,6 +131,11 @@ export default function Schedule() {
             }))}
           />
         ))}
+        <div className="timeline-legend" aria-label="Timeline legend">
+          <span><i className="legend-oncall" />On call</span>
+          <span><i className="legend-leave" />Leave</span>
+          <span><i className="legend-gap" />Gap</span>
+        </div>
       </div>
 
       <h2 className="section-title">Overrides</h2>

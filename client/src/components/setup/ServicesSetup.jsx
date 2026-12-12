@@ -14,6 +14,7 @@ export default function ServicesSetup({ initialServices }) {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [expandedRunbooks, setExpandedRunbooks] = useState({});
 
   const namesById = Object.fromEntries(services.map((service) => [service._id, service.name]));
   const dependencyOptions = services.filter((service) => service._id !== editingId);
@@ -105,7 +106,23 @@ export default function ServicesSetup({ initialServices }) {
                     Skill: {service.requiredSkill}
                     {dependencies.length > 0 && ` · Depends on: ${dependencies.join(', ')}`}
                   </span>
-                  <span>{service.runbook}</span>
+                  {service.runbook && (
+                    <>
+                      <span className={`setup-runbook${expandedRunbooks[service._id] ? ' is-expanded' : ''}`}>
+                        {service.runbook}
+                      </span>
+                      {service.runbook.length > 100 && (
+                        <button
+                          type="button"
+                          className="setup-runbook-toggle"
+                          aria-expanded={Boolean(expandedRunbooks[service._id])}
+                          onClick={() => setExpandedRunbooks((current) => ({ ...current, [service._id]: !current[service._id] }))}
+                        >
+                          {expandedRunbooks[service._id] ? 'Show less' : 'Show more'}
+                        </button>
+                      )}
+                    </>
+                  )}
                 </div>
                 <div className="setup-actions">
                   <button type="button" className="setup-button" onClick={() => startEdit(service)} disabled={saving}>

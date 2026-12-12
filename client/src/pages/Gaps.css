@@ -1,6 +1,6 @@
 .gaps-range {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 16px;
   margin-bottom: 20px;
 }
@@ -14,12 +14,22 @@
 }
 
 .gaps-range input {
+  width: 100%;
   font: inherit;
   padding: 7px 10px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--surface);
   color: var(--text);
+}
+
+.gaps-range label { width: min(100%, 278px); }
+.gaps-range > .button { white-space: nowrap; }
+
+@media (max-width: 620px) {
+  .gaps-range { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .gaps-range label { width: 100%; }
+  .gaps-range > .button { justify-self: start; }
 }
 
 .gaps-list {

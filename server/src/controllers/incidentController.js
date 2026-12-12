@@ -1,12 +1,25 @@
 const Incident = require('../models/Incident');
+const User = require('../models/User');
 const Notification = require('../models/Notification');
 const { notFound, conflict, httpError } = require('../utils/httpErrors');
 const pagination = require('../utils/pagination');
 const { advanceAndPersist } = require('../services/incidentAdvancement');
 const { slaStatus, SLA_TARGETS } = require('../engine/sla');
 
-function presentIncident(incident) {
+async function findActorNames(incidents, teamId) {
+  const actorIds = [...new Set(incidents.flatMap((incident) => incident.events.map((event) => event.actor && String(event.actor))).filter(Boolean))];
+  if (actorIds.length === 0) return new Map();
+  const users = await User.find({ _id: { $in: actorIds }, teamId }).select('_id name').lean();
+  return new Map(users.map((user) => [String(user._id), user.name]));
+}
+
+async function presentIncident(incident, actorNames) {
   const response = typeof incident.toObject === 'function' ? incident.toObject() : { ...incident };
+  const names = actorNames || await findActorNames([response], response.teamId);
+  response.events = response.events.map((event) => ({
+    ...event,
+    actorName: event.actor ? names.get(String(event.actor)) || null : null,
+  }));
   response.events.sort((a, b) => new Date(a.at) - new Date(b.at));
   response.sla = slaStatus(response, SLA_TARGETS, new Date());
   return response;
@@ -16,7 +29,9 @@ async function listForQuery(filter, req, res) {
   const { skip, limit } = pagination(req.query);
   const incidents = await Incident.find(filter).sort({ firedAt: -1 }).skip(skip).limit(limit);
   const advanced = await Promise.all(incidents.map((incident) => advanceAndPersist(incident)));
-  res.json(advanced.filter(Boolean).map(presentIncident));
+  const visible = advanced.filter(Boolean);
+  const actorNames = await findActorNames(visible, req.user.teamId);
+  res.json(await Promise.all(visible.map((incident) => presentIncident(incident, actorNames))));
 }
 
 // Admins see the whole team's incidents, engineers only those they were paged on.
@@ -36,7 +51,7 @@ async function getById(req, res, next) {
   if (!incident) return next(notFound('Incident not found'));
   incident = await advanceAndPersist(incident);
   if (!incident) return next(notFound('Incident not found'));
-  res.json(presentIncident(incident));
+  res.json(await presentIncident(incident));
 }
 
 async function ack(req, res, next) {
@@ -62,7 +77,7 @@ async function ack(req, res, next) {
     { new: true, runValidators: true }
   );
   if (!acknowledged) return next(conflict('Incident changed; retry the acknowledgement'));
-  res.json(presentIncident(acknowledged));
+  res.json(await presentIncident(acknowledged));
 }
 
 async function resolve(req, res, next) {
@@ -90,7 +105,7 @@ async function resolve(req, res, next) {
     { new: true, runValidators: true }
   );
   if (!resolved) return next(conflict('Incident changed; retry the resolution'));
-  res.json(presentIncident(resolved));
+  res.json(await presentIncident(resolved));
 }
 
 async function addNote(req, res, next) {
@@ -109,7 +124,7 @@ async function addNote(req, res, next) {
     { new: true, runValidators: true }
   );
   if (!updated) return next(notFound('Incident not found'));
-  res.json(presentIncident(updated));
+  res.json(await presentIncident(updated));
 }
 
 async function listNotifications(req, res) {

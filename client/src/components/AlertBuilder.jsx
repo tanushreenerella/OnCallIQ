@@ -45,7 +45,7 @@ export default function AlertBuilder({ services, alerts, onChange }) {
           </button>
         </div>
       ))}
-      <button type="button" className="button" onClick={addAlert} disabled={services.length === 0}>
+      <button type="button" className="button button-secondary button-small" onClick={addAlert} disabled={services.length === 0}>
         Add alert
       </button>
     </div>

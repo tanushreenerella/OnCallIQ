@@ -13,7 +13,7 @@
 .badge { display:inline-flex; align-items:center; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:650; text-transform:uppercase; letter-spacing:.03em; }
 .badge-rotation { background:var(--accent-bg); color:var(--accent); }.badge-override { background:#f2f4f7; color:#667085; }
 .badge-acknowledged { background:var(--status-good-bg); color:var(--status-good); }.badge-unacknowledged { background:var(--status-warning-bg); color:var(--status-warning); }
-.badge-no_coverage,.badge-triggered { background:var(--status-critical-bg); color:var(--status-critical); }.badge-resolved { background:#f2f4f7; color:#667085; }
+.badge-no_coverage,.badge-triggered { background:var(--status-critical-bg); color:var(--status-critical); }.badge-resolved { background:var(--status-good-bg); color:var(--status-good); }
 .badge-severity-low { background:#f2f4f7; color:#667085; }.badge-severity-medium { background:var(--status-warning-bg); color:var(--status-warning); }
 .badge-severity-high { background:#ffe6e6; color:var(--status-critical); }.badge-severity-critical { background:var(--status-critical); color:#fff; }
 .status-row-triggered { background:var(--status-critical-bg); border-color:var(--status-critical-bg); }.status-row-acknowledged { background:var(--status-good-bg); border-color:var(--status-good-bg); }.status-row-resolved { background:var(--status-good-bg); border-color:var(--status-good-bg); }

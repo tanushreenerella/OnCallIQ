@@ -34,6 +34,7 @@ function delaysFor(members, byName) {
 export const presets = [
   {
     label: 'DB down at 2 AM',
+    description: 'Test a database outage during the overnight shift.',
     build({ services, members, policies }) {
       const at2am = new Date();
       at2am.setHours(2, 0, 0, 0);
@@ -46,6 +47,7 @@ export const presets = [
   },
   {
     label: "Primary doesn't respond",
+    description: 'See how escalation behaves when the first responder is unavailable.',
     build({ services, members, policies }) {
       return {
         alerts: [alertAt(services, 'Database', new Date())],
@@ -56,6 +58,7 @@ export const presets = [
   },
   {
     label: 'Nobody responds',
+    description: 'Follow an alert through every escalation level.',
     build({ services, members, policies }) {
       return {
         alerts: [alertAt(services, 'Database', new Date())],
@@ -66,6 +69,7 @@ export const presets = [
   },
   {
     label: 'Alert storm: 5 alerts in 10 min',
+    description: 'Measure team load during a burst of service alerts.',
     build({ services, members, policies }) {
       const now = new Date();
       const serviceNames = ['Database', 'Payments', 'Auth', 'Database', 'Payments'];
