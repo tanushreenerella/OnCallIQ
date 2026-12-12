@@ -10,7 +10,8 @@ OnCallIQ is a MERN application for on-call scheduling and incident escalation. I
 2. **What happens if they don't respond?** Who is paged next, and when?
 3. **Does our escalation setup actually work?** Replay alerts against a policy, compare two policies, and find coverage gaps *before* a real incident does.
 
-> **Live demo:** LIVE_URL_HERE (free hosting: the first load can take about a minute)
+> **Live demo:** https://oncalliq.onrender.com (free hosting: the first load can take about a minute)
+>
 > **Demo login:** `admin@oncalliq.demo` / `demo1234`
 
 ---
@@ -380,7 +381,7 @@ OnCallIQ runs as **one web service**: in production, Express serves the built Re
 
 Step-by-step instructions: [DEPLOY.md](DEPLOY.md).
 
-**Live demo:** LIVE_URL_HERE. The free plan sleeps after inactivity, so the first load can take about a minute.
+**Live demo:** https://oncalliq.onrender.com. The free plan sleeps after inactivity, so the first load can take about a minute.
 
 ---
 
