@@ -11,6 +11,7 @@
 .empty-state > svg { color:#98a2b3; }
 .empty-state a { color:var(--accent); font-weight:600; text-decoration:none; }.empty-state a:hover { text-decoration:underline; }
 .badge { display:inline-flex; align-items:center; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:650; text-transform:uppercase; letter-spacing:.03em; }
+.badge-sandbox { background:#eef2ff; color:#4338ca; text-transform:none; }
 .badge-rotation { background:var(--accent-bg); color:var(--accent); }.badge-override { background:#f2f4f7; color:#667085; }
 .badge-acknowledged { background:var(--status-good-bg); color:var(--status-good); }.badge-unacknowledged { background:var(--status-warning-bg); color:var(--status-warning); }
 .badge-no_coverage,.badge-triggered { background:var(--status-critical-bg); color:var(--status-critical); }.badge-resolved { background:var(--status-good-bg); color:var(--status-good); }

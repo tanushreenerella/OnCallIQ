@@ -168,7 +168,7 @@ export default function Incidents() {
               <article className={`card incidents-item${resolved ? ' resolved-item' : ''}`} key={incident._id}>
                 {resolved ? (
                   <button type="button" className="resolved-summary" aria-expanded={expanded} onClick={() => setExpandedResolved((current) => ({ ...current, [incident._id]: !current[incident._id] }))}>
-                    <strong className="resolved-service">{serviceName}</strong>
+                    <strong className="resolved-service"><span>{serviceName}</span>{incident.source === 'sandbox' && <span className="badge badge-sandbox">Sandbox</span>}</strong>
                     <span className={`badge badge-severity-${incident.severity}`}>{incident.severity}</span>
                     <span className="resolved-duration">{duration}</span>
                     <span className="resolved-owner">{ownerName}</span>
@@ -177,7 +177,7 @@ export default function Incidents() {
                   </button>
                 ) : (
                   <div className="incidents-item-header">
-                    <div><span className="incidents-item-service">{serviceName}</span><span className={`badge badge-severity-${incident.severity}`}>{incident.severity}</span><span className="incidents-level">Level {(incident.level || 0) + 1}</span></div>
+                    <div><span className="incidents-item-service">{serviceName}</span><span className={`badge badge-severity-${incident.severity}`}>{incident.severity}</span>{incident.source === 'sandbox' && <span className="badge badge-sandbox">Sandbox</span>}<span className="incidents-level">Level {(incident.level || 0) + 1}</span></div>
                     <StatusBadge status={incident.status} />
                   </div>
                 )}

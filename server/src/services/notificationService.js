@@ -1,6 +1,7 @@
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const Notification = require('../models/Notification');
+const Incident = require('../models/Incident');
 const { COOKIE_NAME } = require('../middleware/auth');
 
 let io;
@@ -51,6 +52,11 @@ function attachSocketServer(httpServer) {
 }
 
 async function notify(userId, payload) {
+  // Suppress at the delivery boundary so every caller (assignment, escalation,
+  // or future notification type) honors the incident's sandbox isolation.
+  const incident = await Incident.findById(payload.incidentId).select('source');
+  if (incident?.source === 'sandbox') return null;
+
   const notification = await Notification.create({
     userId,
     incidentId: payload.incidentId,
