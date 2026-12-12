@@ -1,0 +1,53 @@
+.section-title {
+  margin-top: 28px;
+}
+
+.oncall-now-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.oncall-now-name {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.oncall-covering {
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 10px;
+}
+
+.week-day {
+  padding: 14px 10px;
+  text-align: center;
+}
+
+.week-day-date {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.week-day-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-h);
+  margin-bottom: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.week-day-empty {
+  color: var(--text-muted);
+  font-weight: 400;
+}

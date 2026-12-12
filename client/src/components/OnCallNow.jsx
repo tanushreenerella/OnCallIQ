@@ -1,0 +1,40 @@
+import { useEffect, useState } from 'react';
+import { teams, getErrorMessage } from '../api';
+import SourceBadge from './SourceBadge';
+import Loading from './Loading';
+import Alert from './Alert';
+import EmptyState from './EmptyState';
+
+export default function OnCallNow({ teamId, membersById }) {
+  const [oncall, setOncall] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    teams
+      .getOncall(teamId, new Date().toISOString())
+      .then(setOncall)
+      .catch((err) => setError(getErrorMessage(err)))
+      .finally(() => setLoading(false));
+  }, [teamId]);
+
+  if (loading) return <Loading label="Loading on-call…" />;
+  if (error) return <Alert message={error} />;
+  if (!oncall || !oncall.memberId) {
+    return <EmptyState message="No one is on call right now." />;
+  }
+
+  const name = membersById[oncall.memberId] || oncall.memberId;
+  const coveringFor = oncall.coveredFor ? membersById[oncall.coveredFor] || oncall.coveredFor : null;
+
+  return (
+    <div className="card oncall-now">
+      <h2>On call now</h2>
+      <div className="oncall-now-row">
+        <span className="oncall-now-name">{name}</span>
+        <SourceBadge source={oncall.source} />
+      </div>
+      {coveringFor && <p className="oncall-covering">Covering for {coveringFor}</p>}
+    </div>
+  );
+}

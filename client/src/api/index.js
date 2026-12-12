@@ -1,0 +1,35 @@
+import axios from 'axios';
+
+const api = axios.create({ baseURL: '/api' });
+
+export function getErrorMessage(err) {
+  return err.response?.data?.error || err.message;
+}
+
+function crud(resource) {
+  return {
+    list: () => api.get(`/${resource}`).then((res) => res.data),
+    get: (id) => api.get(`/${resource}/${id}`).then((res) => res.data),
+    create: (body) => api.post(`/${resource}`, body).then((res) => res.data),
+    update: (id, body) => api.patch(`/${resource}/${id}`, body).then((res) => res.data),
+    remove: (id) => api.delete(`/${resource}/${id}`).then((res) => res.data),
+  };
+}
+
+export const teams = {
+  ...crud('teams'),
+  getOncall: (teamId, at) =>
+    api.get(`/teams/${teamId}/oncall`, { params: { at } }).then((res) => res.data),
+  getGaps: (teamId, from, to) =>
+    api.get(`/teams/${teamId}/gaps`, { params: { from, to } }).then((res) => res.data),
+  simulate: (teamId, body) =>
+    api.post(`/teams/${teamId}/simulate`, body).then((res) => res.data),
+  compare: (teamId, body) =>
+    api.post(`/teams/${teamId}/compare`, body).then((res) => res.data),
+};
+
+export const members = crud('members');
+export const services = crud('services');
+export const rotations = crud('rotations');
+export const overrides = crud('overrides');
+export const policies = crud('policies');
