@@ -1,5 +1,6 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
 
 const Team = require('./models/Team');
 const Member = require('./models/Member');
@@ -7,6 +8,7 @@ const Rotation = require('./models/Rotation');
 const Override = require('./models/Override');
 const Service = require('./models/Service');
 const EscalationPolicy = require('./models/EscalationPolicy');
+const User = require('./models/User');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -31,6 +33,15 @@ async function seed() {
     { name: 'Bob', teamId: team._id, skills: ['api'], timezone: 'UTC' },
     { name: 'Carol', teamId: team._id, skills: ['frontend'], timezone: 'UTC' },
     { name: 'Dave', teamId: team._id, skills: ['db', 'api'], timezone: 'UTC' },
+  ]);
+
+  const passwordHash = await bcrypt.hash('demo1234', 10);
+  await User.create([
+    { name: 'Admin', email: 'admin@oncalliq.demo', passwordHash, role: 'admin', memberId: null, teamId: team._id },
+    { name: 'Alice', email: 'alice@oncalliq.demo', passwordHash, role: 'engineer', memberId: alice._id, teamId: team._id },
+    { name: 'Bob', email: 'bob@oncalliq.demo', passwordHash, role: 'engineer', memberId: bob._id, teamId: team._id },
+    { name: 'Carol', email: 'carol@oncalliq.demo', passwordHash, role: 'engineer', memberId: carol._id, teamId: team._id },
+    { name: 'Dave', email: 'dave@oncalliq.demo', passwordHash, role: 'engineer', memberId: dave._id, teamId: team._id },
   ]);
 
   team.managerId = alice._id;
@@ -108,6 +119,16 @@ async function seed() {
     JSON.stringify(
       {
         team: team._id.toString(),
+        demoUsers: {
+          password: 'demo1234',
+          admin: 'admin@oncalliq.demo',
+          engineers: [
+            'alice@oncalliq.demo',
+            'bob@oncalliq.demo',
+            'carol@oncalliq.demo',
+            'dave@oncalliq.demo',
+          ],
+        },
         members: {
           alice: alice._id.toString(),
           bob: bob._id.toString(),
