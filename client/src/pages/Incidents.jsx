@@ -18,6 +18,8 @@ import './Incidents.css';
 
 const EVENT_COLORS = {
   triggered: 'var(--status-critical)',
+  assigned: 'var(--accent)',
+  escalated: 'var(--status-warning)',
   acknowledged: 'var(--status-warning)',
   resolved: 'var(--status-good)',
 };
@@ -142,8 +144,8 @@ export default function Incidents() {
 
               <Stepper
                 steps={incident.events.map((event) => ({
-                  label: `${event.type} · ${
-                    event.memberId ? membersById[event.memberId] || event.memberId : 'unassigned'
+                  label: `${event.type}${event.note ? ` · ${membersById[event.note] || event.note}` : ''}${
+                    event.actor ? ' · by operator' : ''
                   }`,
                   time: formatDateTime(event.at),
                   color: EVENT_COLORS[event.type] || 'var(--text-muted)',

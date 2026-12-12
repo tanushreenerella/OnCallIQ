@@ -9,6 +9,7 @@ const Incident = require('../models/Incident');
 const { whoIsOnCall } = require('../engine/resolver');
 const { findCoverageGaps } = require('../engine/coverage');
 const { simulateAlerts, comparePolicies } = require('../engine/simulate');
+const { resolveTarget } = require('../engine/escalation');
 const { pickResponder } = require('../engine/routing');
 
 const {
@@ -133,20 +134,40 @@ async function createAlert(req, res, next) {
   const rotation = await Rotation.findOne({ teamId: team._id });
   const overrides = await Override.find({ teamId: team._id });
   const members = await Member.find({ teamId: team._id });
+  const policy = await EscalationPolicy.findOne({ teamId: team._id }).sort({ version: -1 });
   const firedAt = new Date();
+  const engineRotation = rotation && toEngineRotation(rotation);
+  const engineOverrides = toEngineOverrides(overrides);
+  const engineTeam = toEngineTeam(team);
 
   let assignedTo = null;
-  if (rotation) {
+  if (engineRotation) {
     const responder = pickResponder(
       {
         service: toEngineServices([service])[0],
         members: toEngineMembers(members),
-        rotation: toEngineRotation(rotation),
-        overrides: toEngineOverrides(overrides),
+        rotation: engineRotation,
+        overrides: engineOverrides,
       },
       firedAt
     );
     assignedTo = responder ? responder.memberId : null;
+  }
+
+  const escalationTargets = policy
+    ? policy.levels.map((level) =>
+        resolveTarget(level.role, {
+          rotation: engineRotation,
+          overrides: engineOverrides,
+          team: engineTeam,
+          firedAt,
+          primaryMemberId: assignedTo,
+        })
+      )
+    : [];
+  const events = [{ type: 'triggered', actor: null, at: firedAt, note: null }];
+  if (assignedTo) {
+    events.push({ type: 'assigned', actor: null, at: firedAt, note: String(assignedTo) });
   }
 
   let incident;
@@ -157,12 +178,19 @@ async function createAlert(req, res, next) {
         $setOnInsert: {
           teamId: team._id,
           serviceId: service._id,
+          policyId: policy ? policy._id : null,
           idempotencyKey: req.body.idempotencyKey,
           severity: req.body.severity,
           firedAt,
           status: 'triggered',
           assignedTo,
-          events: [{ type: 'triggered', memberId: assignedTo, at: firedAt }],
+          level: 0,
+          escalateAt: policy && policy.levels[0]
+            ? new Date(firedAt.getTime() + policy.levels[0].timeoutMin * 60 * 1000)
+            : null,
+          pagedMemberIds: assignedTo ? [assignedTo] : [],
+          escalationTargets,
+          events,
         },
       },
       { upsert: true, new: true }

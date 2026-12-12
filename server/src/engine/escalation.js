@@ -15,7 +15,7 @@ function resolvePrimary(rotation, overrides, firedAt) {
 // instant used to resolve primary, not at the (later) time this level is
 // actually paged.
 function resolveSecondary(rotation, overrides, firedAt, primaryMemberId) {
-  const memberOrder = rotation.memberOrder || [];
+  const memberOrder = (rotation && rotation.memberOrder) || [];
   const n = memberOrder.length;
   if (n === 0) return null;
 
@@ -104,4 +104,4 @@ function simulateEscalation({
   return { pages, status: 'unacknowledged', ackedBy: null, ackedAt: null, timeToAckMin: null };
 }
 
-module.exports = { simulateEscalation };
+module.exports = { simulateEscalation, resolveTarget };
