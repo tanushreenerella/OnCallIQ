@@ -22,7 +22,7 @@ export default function PagesPerMemberChart({ pagesPerMember, membersById, value
             cursor={{ fill: 'var(--accent-bg)' }}
             contentStyle={{ borderRadius: 8, border: '1px solid var(--border)', fontSize: 13 }}
           />
-          <Bar dataKey="value" name={valueLabel} fill="#5b4bda" radius={[4, 4, 0, 0]} maxBarSize={24} />
+          <Bar dataKey="value" name={valueLabel} fill="var(--accent)" radius={[4, 4, 0, 0]} maxBarSize={24} />
         </BarChart>
       </ResponsiveContainer>
     </div>

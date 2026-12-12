@@ -1,21 +1,9 @@
-.my-shifts {
-  margin-bottom: var(--space-4);
-}
-
-.my-shifts ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.my-shifts li {
-  padding: 8px 0;
-}
-
-.my-shifts li + li {
-  border-top: 1px solid var(--border);
-}
-
-.my-shifts strong {
-  color: var(--text-h);
-}
+.my-shifts { margin-top:24px; }
+.my-shifts h2 { margin-bottom:10px; }
+.my-shifts ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px; margin:0; padding:0; list-style:none; }
+.my-shifts li { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; border:1px solid var(--border); border-radius:9px; background:#fff; }
+.shift-copy { display:flex; min-width:0; flex-direction:column; gap:2px; }
+.shift-copy strong { color:var(--text-h); font-size:13px; }
+.shift-copy span { color:var(--text-muted); font-size:11px; }
+.duration-chip { flex-shrink:0; padding:4px 8px; border-radius:999px; background:#f2f4f7; color:#667085; font-size:10px; font-weight:650; font-variant-numeric:tabular-nums; }
+.my-shifts > p { color:var(--text-muted); font-size:13px; }

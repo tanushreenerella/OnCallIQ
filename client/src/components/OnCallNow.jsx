@@ -5,8 +5,9 @@ import Avatar from './Avatar';
 import Loading from './Loading';
 import Alert from './Alert';
 import EmptyState from './EmptyState';
+import { formatDateTime } from '../utils/format';
 
-export default function OnCallNow({ teamId, membersById }) {
+export default function OnCallNow({ teamId, membersById, rotation, overrides = [] }) {
   const [oncall, setOncall] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -27,6 +28,14 @@ export default function OnCallNow({ teamId, membersById }) {
 
   const name = membersById[oncall.memberId] || oncall.memberId;
   const coveringFor = oncall.coveredFor ? membersById[oncall.coveredFor] || oncall.coveredFor : null;
+  const now = Date.now();
+  const activeOverride = overrides.find((override) => override.kind === 'swap' && override.memberId === oncall.memberId && new Date(override.from).getTime() <= now && new Date(override.to).getTime() > now);
+  let until = activeOverride?.to || null;
+  if (!until && rotation?.startAt && rotation?.type) {
+    const period = rotation.type === 'weekly' ? 7 * 86400000 : 86400000;
+    const start = new Date(rotation.startAt).getTime();
+    if (now >= start) until = new Date(start + (Math.floor((now - start) / period) + 1) * period).toISOString();
+  }
 
   return (
     <div className="card oncall-now">
@@ -38,6 +47,7 @@ export default function OnCallNow({ teamId, membersById }) {
           <SourceBadge source={oncall.source} />
         </div>
         {coveringFor && <p className="oncall-covering">Covering for {coveringFor}</p>}
+        {until && <p className="oncall-until">Until {formatDateTime(until)}</p>}
       </div>
     </div>
   );

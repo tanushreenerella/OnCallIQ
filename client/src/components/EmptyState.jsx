@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { ClipboardCheck } from 'lucide-react';
 
 const SETUP_PAGES = {
   services: { to: '/setup', action: 'Add a service in Setup' },
@@ -16,11 +17,12 @@ export default function EmptyState({ message = 'Nothing here yet.', needs }) {
 
   return (
     <div className="empty-state">
-      {message}
+      <ClipboardCheck size={22} strokeWidth={1.7} aria-hidden="true" />
+      <span>{message}</span>
       {page && (
         <>
           {' '}
-          {user?.role === 'admin' ? <Link to={page.to}>{page.action}</Link> : `Ask your admin to set up ${needs}.`}
+          {user?.role === 'admin' ? <Link to={page.to}>{page.action}</Link> : <span>Ask your admin to set up {needs}.</span>}
         </>
       )}
     </div>

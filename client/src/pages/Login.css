@@ -1,6 +1,8 @@
 .login-page {
   min-height: 100svh;
   display: grid;
+  grid-template-columns: minmax(0, min(100%, 460px));
+  justify-content: center;
   place-items: center;
   padding: 24px;
   background: var(--bg);
@@ -101,4 +103,11 @@
   color: var(--text-muted);
   font-size: 13px;
   text-align: center;
+}
+
+@media (max-width: 620px) {
+  .login-page { padding: 16px; grid-template-columns: minmax(0, 1fr); }
+  .login-card { width: 100%; min-width: 0; }
+  .login-demo-users { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .login-demo-user { min-width: 0; }
 }

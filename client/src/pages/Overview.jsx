@@ -15,6 +15,7 @@ import MyShifts from '../components/MyShifts';
 import OnCallNow from '../components/OnCallNow';
 import WeekStrip from '../components/WeekStrip';
 import StatCard from '../components/StatCard';
+import { Users, CircleAlert, Repeat2, ShieldAlert, Siren } from 'lucide-react';
 import './Overview.css';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -26,6 +27,8 @@ export default function Overview() {
   const [overridesCount, setOverridesCount] = useState(null);
   const [hasSchedule, setHasSchedule] = useState(false);
   const [activeIncidents, setActiveIncidents] = useState([]);
+  const [rotation, setRotation] = useState(null);
+  const [teamOverrides, setTeamOverrides] = useState([]);
   const [slaBreachCount, setSlaBreachCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -45,6 +48,7 @@ export default function Overview() {
         setMembers(memberList.filter((m) => m.teamId === team._id));
 
         const teamOverrides = overrideList.filter((o) => o.teamId === team._id);
+        setTeamOverrides(teamOverrides);
         const windowStart = now.getTime();
         const windowEnd = weekFromNow.getTime();
         const overridesThisWeek = teamOverrides.filter((o) => {
@@ -55,6 +59,7 @@ export default function Overview() {
 
         // Overrides alone can also put someone on call.
         setHasSchedule(rotationList.length > 0 || teamOverrides.length > 0);
+        setRotation(rotationList[0] || null);
         setOverridesCount(overridesThisWeek.length);
         setGapsCount(gapsResponse.gaps.length);
         setActiveIncidents(
@@ -82,16 +87,16 @@ export default function Overview() {
 
   return (
     <div className="overview">
-      <h1>Overview</h1>
+      {hasSchedule && <OnCallNow teamId={team._id} membersById={membersById} rotation={rotation} overrides={teamOverrides} />}
 
       <div className="overview-stats">
-        <StatCard label="Members" value={members.length} />
-        <StatCard label="Open gaps, next 7 days" value={gapsCount} />
-        <StatCard label="Overrides this week" value={overridesCount} />
-        <StatCard label="SLA breaches" value={slaBreachCount} />
+        <StatCard icon={Users} label="Members" value={members.length} />
+        <StatCard icon={CircleAlert} tone="warning" label="Open gaps, next 7 days" value={gapsCount} />
+        <StatCard icon={Repeat2} label="Overrides this week" value={overridesCount} />
+        <StatCard icon={ShieldAlert} tone="critical" label="SLA breaches" value={slaBreachCount} />
         {user.role === 'admin' && (
           <StatCard
-            label="Active incidents"
+            icon={Siren} label="Active incidents"
             value={activeIncidents.length}
             detail={`Current owner${activeIncidents.length === 1 ? '' : 's'}: ${currentOwners}`}
           />
@@ -100,10 +105,9 @@ export default function Overview() {
 
       {hasSchedule ? (
         <>
-          {user.role === 'engineer' && <MyShifts teamId={team._id} />}
-          <OnCallNow teamId={team._id} membersById={membersById} />
           <h2 className="section-title">Next 7 days</h2>
           <WeekStrip teamId={team._id} membersById={membersById} />
+          {user.role === 'engineer' && <MyShifts teamId={team._id} />}
         </>
       ) : (
         <EmptyState message="Nobody is on call yet." needs="a rotation" />

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
+import { Bell } from 'lucide-react';
 import { notifications as notificationsApi, getErrorMessage } from '../api';
 import { formatDateTime } from '../utils/format';
 import { useToast } from '../hooks/useToast';
@@ -58,9 +59,7 @@ export default function NotificationBell({ user }) {
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
-        </svg>
+        <Bell size={19} strokeWidth={1.8} aria-hidden="true" />
         {unreadCount > 0 && <span className="notification-count">{unreadCount > 99 ? '99+' : unreadCount}</span>}
       </button>
 
