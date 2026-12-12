@@ -1,0 +1,68 @@
+.analytics .section-title {
+  margin-top: var(--space-5);
+}
+
+.analytics-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.analytics-hint {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.analytics-swap-title {
+  color: var(--text-h);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.analytics-swap .analytics-hint {
+  margin-top: var(--space-2);
+}
+
+.analytics-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.analytics-charts > section {
+  min-width: 0;
+}
+
+.analytics-table-wrap {
+  margin-top: 12px;
+  overflow-x: auto;
+}
+
+.analytics-table th,
+.analytics-table td {
+  padding: 10px 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.analytics-table th:first-child {
+  text-align: left;
+}
+
+.analytics-table thead th {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.analytics-table tbody tr {
+  border-top: 1px solid var(--border);
+}
+
+.analytics-table tbody th,
+.analytics-table strong {
+  color: var(--text-h);
+  font-weight: 600;
+}

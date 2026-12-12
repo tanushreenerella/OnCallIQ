@@ -82,4 +82,4 @@ function findCoverageGaps({ rotation, overrides }, from, to) {
   return gaps;
 }
 
-module.exports = { findCoverageGaps };
+module.exports = { findCoverageGaps, rotationBreakpoints, overrideBreakpoints, periodMs };

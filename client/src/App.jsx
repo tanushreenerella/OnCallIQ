@@ -10,6 +10,7 @@ import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Members from './pages/Members';
 import Setup from './pages/Setup';
+import Analytics from './pages/Analytics';
 import Overview from './pages/Overview';
 import Schedule from './pages/Schedule';
 import Simulator from './pages/Simulator';
@@ -55,6 +56,7 @@ function AuthenticatedApp({ user }) {
           path="setup"
           element={user.role === 'admin' ? <Setup /> : <Navigate to="/incidents" replace />}
         />
+        <Route path="analytics" element={<Analytics />} />
         <Route path="schedule" element={<Schedule />} />
         <Route path="simulator" element={<Simulator />} />
         <Route path="compare" element={<Compare />} />

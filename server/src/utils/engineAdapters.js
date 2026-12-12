@@ -48,7 +48,22 @@ function toEnginePolicy(policy) {
   };
 }
 
+// One entry per page actually sent. The paged member's id is in the event note.
+function toEnginePages(incidents) {
+  return (incidents || []).flatMap((incident) =>
+    (incident.events || [])
+      .filter((event) => (event.type === 'assigned' || event.type === 'escalated') && event.note)
+      .map((event) => ({
+        memberId: String(event.note),
+        at: event.at,
+        severity: incident.severity,
+        escalated: event.type === 'escalated',
+      }))
+  );
+}
+
 module.exports = {
+  toEnginePages,
   toEngineRotation,
   toEngineOverrides,
   toEngineMembers,

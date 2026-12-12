@@ -1,10 +1,10 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import './PagesPerMemberChart.css';
 
-export default function PagesPerMemberChart({ pagesPerMember, membersById }) {
-  const data = Object.entries(pagesPerMember || {}).map(([memberId, pages]) => ({
+export default function PagesPerMemberChart({ pagesPerMember, membersById, valueLabel = 'pages' }) {
+  const data = Object.entries(pagesPerMember || {}).map(([memberId, value]) => ({
     name: membersById[memberId] || memberId,
-    pages,
+    value,
   }));
 
   if (data.length === 0) {
@@ -22,7 +22,7 @@ export default function PagesPerMemberChart({ pagesPerMember, membersById }) {
             cursor={{ fill: 'var(--accent-bg)' }}
             contentStyle={{ borderRadius: 8, border: '1px solid var(--border)', fontSize: 13 }}
           />
-          <Bar dataKey="pages" fill="#5b4bda" radius={[4, 4, 0, 0]} maxBarSize={24} />
+          <Bar dataKey="value" name={valueLabel} fill="#5b4bda" radius={[4, 4, 0, 0]} maxBarSize={24} />
         </BarChart>
       </ResponsiveContainer>
     </div>

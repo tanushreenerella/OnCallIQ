@@ -5,13 +5,15 @@ const Member = require('../models/Member');
 const Service = require('../models/Service');
 const EscalationPolicy = require('../models/EscalationPolicy');
 const Incident = require('../models/Incident');
-const { notifyMember } = require('../services/incidentAdvancement');
+const { advanceAndPersist, notifyMember } = require('../services/incidentAdvancement');
 
 const { whoIsOnCall } = require('../engine/resolver');
 const { findCoverageGaps } = require('../engine/coverage');
 const { simulateAlerts, comparePolicies } = require('../engine/simulate');
 const { resolveTarget } = require('../engine/escalation');
 const { pickResponder } = require('../engine/routing');
+const { fairnessScores, suggestSwap } = require('../engine/fairness');
+const { slaStatus, SLA_TARGETS } = require('../engine/sla');
 
 const {
   toEngineRotation,
@@ -20,6 +22,7 @@ const {
   toEngineServices,
   toEngineTeam,
   toEnginePolicy,
+  toEnginePages,
 } = require('../utils/engineAdapters');
 const { notFound, httpError } = require('../utils/httpErrors');
 
@@ -76,6 +79,48 @@ async function getGaps(req, res, next) {
   }
 
   res.json({ gaps });
+}
+
+// Mean minutes from firing to acknowledgement; null if nothing was acknowledged.
+function mttaMinutes(incidents) {
+  const times = incidents.flatMap(({ firedAt, events }) => {
+    const ack = events.find((event) => event.type === 'acknowledged');
+    return ack ? [(ack.at - firedAt) / 60000] : [];
+  });
+  return times.length ? times.reduce((sum, time) => sum + time, 0) / times.length : null;
+}
+
+async function getAnalytics(req, res, next) {
+  const team = await findOwnTeam(req);
+  if (!team) return next(notFound('Team not found'));
+
+  const now = new Date();
+  // Escalations are applied lazily, so bring overdue incidents up to date first.
+  const due = await Incident.find({ teamId: team._id, status: 'triggered', escalateAt: { $lte: now } });
+  await Promise.all(due.map((incident) => advanceAndPersist(incident, now)));
+
+  const [incidents, members, rotation, overrides] = await Promise.all([
+    Incident.find({ teamId: team._id }).select('severity status firedAt events').lean(),
+    Member.find({ teamId: team._id }),
+    Rotation.findOne({ teamId: team._id }),
+    Override.find({ teamId: team._id }),
+  ]);
+
+  const names = new Map(members.map((member) => [member._id.toString(), member.name]));
+  const scores = fairnessScores(toEnginePages(incidents), toEngineMembers(members));
+
+  res.json({
+    totalIncidents: incidents.length,
+    pagesPerMember: Object.fromEntries(scores.map((row) => [row.memberId, row.pages])),
+    mttaMin: mttaMinutes(incidents),
+    slaBreaches: incidents.filter((incident) => slaStatus(incident, SLA_TARGETS, now).breached).length,
+    fairness: scores.map((row) => ({ ...row, name: names.get(row.memberId) })),
+    suggestedSwap: suggestSwap(
+      scores,
+      { rotation: rotation && toEngineRotation(rotation), overrides: toEngineOverrides(overrides) },
+      now
+    ),
+  });
 }
 
 async function simulate(req, res, next) {
@@ -228,4 +273,4 @@ async function createAlert(req, res, next) {
   res.status(200).json(incident);
 }
 
-module.exports = { getOncall, getGaps, simulate, compare, createAlert };
+module.exports = { getOncall, getGaps, getAnalytics, simulate, compare, createAlert };

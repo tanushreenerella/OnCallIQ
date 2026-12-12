@@ -17,6 +17,7 @@ export default function Layout({ team, user }) {
         { to: '/simulator', label: 'Simulator' },
         { to: '/compare', label: 'Compare' },
         { to: '/incidents', label: 'Incidents' },
+        { to: '/analytics', label: 'Analytics' },
       ]
     : [
         { to: '/incidents', label: 'My Incidents' },
@@ -24,6 +25,7 @@ export default function Layout({ team, user }) {
         { to: '/compare', label: 'Compare' },
         { to: '/schedule', label: 'Schedule' },
         { to: '/overview', label: 'Overview' },
+        { to: '/analytics', label: 'Analytics' },
       ];
 
   async function handleLogout() {

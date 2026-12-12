@@ -99,6 +99,7 @@
 
 .content {
   flex: 1;
+  min-width: 0;
   padding: var(--space-5) var(--space-4);
   max-width: 960px;
   background: var(--bg);
