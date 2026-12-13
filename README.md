@@ -94,7 +94,7 @@ OnCallIQ makes the on-call setup explicit, enforces it during live incidents, le
 - Team isolation: another team's data returns 404
 - JWT in an httpOnly cookie, bcrypt-hashed passwords
 - Validation on every input (Zod), rate-limited login and sign-up, sanitized queries
-
+- Users can change their password (current password required); seeded demo accounts are protected in demo mode so the shared logins keep working
 ---
 
 ## Screenshots
@@ -314,6 +314,7 @@ All routes are under `/api`. Everything except health, login and sign-up require
 | GET | `/teams/:id/analytics`, `/analytics/mine`, `/shifts/mine` | Analytics and personal views |
 | GET/POST/DELETE | `/integrations/keys` | List, create and revoke API keys (admin) |
 | POST | `/integrations/v1/alerts` | Send an alert from an external system (`X-API-Key`) |
+| PATCH | `/auth/password` | Change your password (current + new) |
 
 **Error format:** every error returns `{ "error": "<message>" }` with a meaningful status: 400 validation, 401 not logged in or bad key, 403 wrong role, 404 not found or another team's data, 409 duplicate or conflicting update, 429 rate limited.
 
@@ -389,7 +390,6 @@ Step-by-step instructions: [DEPLOY.md](DEPLOY.md).
 - One rotation per team (layered or follow-the-sun rotations are future work)
 - All scheduling is in UTC; members' timezones are stored but not used for display
 - Fairness scores cover all time (no "last 30 days" filter yet), and the swap suggestion does not check skills
-- Temporary passwords cannot be changed yet
 - Notifications are in-app only (no email, SMS or phone)
 - No outgoing webhooks: status changes are visible in the app, not pushed back to the system that sent the alert
 - API keys have no scopes or expiry; they can be revoked
