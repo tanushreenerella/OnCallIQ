@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Activity, BarChart3, CalendarDays, ChartNoAxesCombined, CircleAlert, ClipboardList, Gauge, LayoutDashboard, LogOut, Settings2, Users, Siren, ChevronDown, KeyRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { members as membersApi, teams } from '../api';
+import { auth as authApi, getErrorMessage, members as membersApi, teams } from '../api';
 import NotificationBell from './NotificationBell';
 import Avatar from './Avatar';
 import './Layout.css';
@@ -26,6 +26,10 @@ export default function Layout({ team, user }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [passwordFormOpen, setPasswordFormOpen] = useState(false);
+  const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '' });
+  const [passwordMessage, setPasswordMessage] = useState({ type: '', text: '' });
+  const [passwordSaving, setPasswordSaving] = useState(false);
   const [onCall, setOnCall] = useState({ name: 'Checking', active: false });
   const isAdmin = user.role === 'admin';
   const navItems = isAdmin
@@ -46,6 +50,21 @@ export default function Layout({ team, user }) {
 
   async function handleLogout() {
     try { await logout(); } finally { navigate('/login', { replace: true }); }
+  }
+
+  async function handlePasswordChange(event) {
+    event.preventDefault();
+    setPasswordMessage({ type: '', text: '' });
+    setPasswordSaving(true);
+    try {
+      await authApi.changePassword(passwords);
+      setPasswords({ currentPassword: '', newPassword: '' });
+      setPasswordMessage({ type: 'success', text: 'Password changed successfully.' });
+    } catch (error) {
+      setPasswordMessage({ type: 'error', text: getErrorMessage(error) });
+    } finally {
+      setPasswordSaving(false);
+    }
   }
 
   return (
@@ -73,7 +92,15 @@ export default function Layout({ team, user }) {
             <NotificationBell user={user} />
             <div className="user-menu-wrap">
               <button className="user-menu-trigger" type="button" aria-label="User menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}><Avatar name={user.name} size={34} /><ChevronDown size={15} /></button>
-              {menuOpen && <div className="user-menu"><strong>{user.name}</strong><span>{user.email}</span><span className={`role-badge role-badge-${user.role}`}>{user.role}</span><button type="button" onClick={handleLogout}><LogOut size={15} /> Log out</button></div>}
+              {menuOpen && <div className="user-menu"><strong>{user.name}</strong><span>{user.email}</span><span className={`role-badge role-badge-${user.role}`}>{user.role}</span>
+                <button type="button" onClick={() => { setPasswordFormOpen((open) => !open); setPasswordMessage({ type: '', text: '' }); }}><KeyRound size={15} /> Change password</button>
+                {passwordFormOpen && <form className="password-change-form" onSubmit={handlePasswordChange}>
+                  <label>Current password<input type="password" autoComplete="current-password" minLength={8} required value={passwords.currentPassword} onChange={(event) => setPasswords({ ...passwords, currentPassword: event.target.value })} /></label>
+                  <label>New password<input type="password" autoComplete="new-password" minLength={8} required value={passwords.newPassword} onChange={(event) => setPasswords({ ...passwords, newPassword: event.target.value })} /></label>
+                  <button type="submit" disabled={passwordSaving}>{passwordSaving ? 'Saving…' : 'Update password'}</button>
+                  {passwordMessage.text && <p className={`password-message ${passwordMessage.type}`} role={passwordMessage.type === 'error' ? 'alert' : 'status'}>{passwordMessage.text}</p>}
+                </form>}
+                <button type="button" onClick={handleLogout}><LogOut size={15} /> Log out</button></div>}
             </div>
           </div>
         </header>

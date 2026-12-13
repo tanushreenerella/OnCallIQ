@@ -47,6 +47,20 @@ test('wrong password and missing token return 401', async () => {
   const wrong = await request(app).post('/api/auth/login').send({ email: 'a@example.com', password: 'nope-nope' });
   expect(wrong.status).toBe(401);
   expect((await request(app).get('/api/services')).status).toBe(401);
+  expect((await request(app).patch('/api/auth/password').send({ currentPassword: PASSWORD, newPassword: 'newpassword' })).status).toBe(401);
+});
+
+test('password change validates current and new passwords and updates the bcrypt credential', async () => {
+  const wrongCurrent = await a.agent.patch('/api/auth/password').send({ currentPassword: 'wrong-pass', newPassword: 'different123' });
+  expect(wrongCurrent.status).toBe(401);
+  const weakNew = await a.agent.patch('/api/auth/password').send({ currentPassword: PASSWORD, newPassword: 'short' });
+  expect(weakNew.status).toBe(400);
+  const same = await a.agent.patch('/api/auth/password').send({ currentPassword: PASSWORD, newPassword: PASSWORD });
+  expect(same.status).toBe(400);
+  const changed = await a.agent.patch('/api/auth/password').send({ currentPassword: PASSWORD, newPassword: 'replacement123' });
+  expect(changed.status).toBe(200);
+  expect((await request(app).post('/api/auth/login').send({ email: 'a@example.com', password: 'replacement123' })).status).toBe(200);
+  expect((await request(app).post('/api/auth/login').send({ email: 'a@example.com', password: PASSWORD })).status).toBe(401);
 });
 
 test('an engineer can read but not write admin resources', async () => {
@@ -143,7 +157,7 @@ test('removing a member ends their access, and admins cannot remove themselves',
 });
 
 test('demo accounts only work in demo mode', async () => {
-  const { passwordHash } = await User.findOne({ email: 'a@example.com' }).select('+passwordHash');
+  const { passwordHash } = await User.findOne({ email: 'b@example.com' }).select('+passwordHash');
   await User.create({
     name: 'Demo', email: 'admin@oncalliq.demo', passwordHash, role: 'admin', teamId: a.user.teamId,
   });
@@ -152,6 +166,7 @@ test('demo accounts only work in demo mode', async () => {
 
   process.env.DEMO_MODE = 'true';
   expect((await agent.post('/api/auth/login').send(credentials)).status).toBe(200);
+  expect((await agent.patch('/api/auth/password').send({ currentPassword: PASSWORD, newPassword: 'changed123' })).status).toBe(403);
   delete process.env.DEMO_MODE;
   expect((await agent.post('/api/auth/login').send(credentials)).status).toBe(401);
   expect((await agent.get('/api/services')).status).toBe(401);

@@ -81,6 +81,7 @@ export const auth = {
   login: (credentials) => api.post('/auth/login', credentials).then((res) => res.data.user),
   signup: (details) => api.post('/auth/signup', details).then((res) => res.data.user),
   logout: () => api.post('/auth/logout').then((res) => res.data),
+  changePassword: (passwords) => api.patch('/auth/password', passwords).then((res) => res.data),
 };
 
 function crud(resource) {

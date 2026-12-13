@@ -2,7 +2,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { createTeamWithAdmin } = require('../services/accountService');
-const { isDisabledDemoAccount } = require('../config/demo');
+const { isDisabledDemoAccount, isDemoMode, isDemoEmail } = require('../config/demo');
 const { COOKIE_NAME, cookieOptions } = require('../middleware/auth');
 
 const SESSION_MS = 24 * 60 * 60 * 1000;
@@ -58,4 +58,18 @@ function logout(req, res) {
   return res.json({ status: 'ok' });
 }
 
-module.exports = { signup, login, me, logout };
+async function changePassword(req, res) {
+  const user = await User.findById(req.user._id || req.user.id).select('+passwordHash');
+  if (!user) return res.status(401).json({ error: 'Authentication required' });
+  if (isDemoMode() && isDemoEmail(user.email)) {
+    return res.status(403).json({ error: 'Password changes are disabled for demo accounts' });
+  }
+  if (!(await bcrypt.compare(req.body.currentPassword, user.passwordHash))) {
+    return res.status(401).json({ error: 'Current password is incorrect' });
+  }
+  user.passwordHash = await bcrypt.hash(req.body.newPassword, 10);
+  await user.save();
+  return res.json({ status: 'ok' });
+}
+
+module.exports = { signup, login, me, logout, changePassword };

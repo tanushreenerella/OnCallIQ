@@ -14,4 +14,12 @@ const signup = z.object({
   teamName: z.string().trim().min(1).max(100),
 });
 
-module.exports = { signup, email, password };
+const changePassword = z.object({
+  currentPassword: password,
+  newPassword: password,
+}).refine((value) => value.currentPassword !== value.newPassword, {
+  path: ['newPassword'],
+  message: 'must differ from current password',
+});
+
+module.exports = { signup, email, password, changePassword };
