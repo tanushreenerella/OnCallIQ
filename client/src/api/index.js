@@ -2,8 +2,78 @@ import axios from 'axios';
 
 const api = axios.create({ baseURL: '/api', withCredentials: true });
 
+const UNIT_SUFFIXES = {
+  timeoutMin: 'minute',
+};
+
+const FIELD_LABEL_OVERRIDES = {
+  timeoutMin: 'Timeout',
+};
+
+function humanizeField(segment) {
+  return FIELD_LABEL_OVERRIDES[segment] || segment.replace(/([a-z0-9])([A-Z])/g, '$1 $2');
+}
+
+// Collapses a Zod issue path ("levels.0.timeoutMin") into a readable label
+// ("Level 1 timeout"), replacing array indices with 1-based "<Singular> N".
+function labelForPath(path) {
+  const segments = path.split('.');
+  const words = [];
+  for (let i = 0; i < segments.length; i++) {
+    const segment = segments[i];
+    const next = segments[i + 1];
+    if (/^\d+$/.test(next)) {
+      const singular = segment.endsWith('s') ? segment.slice(0, -1) : segment;
+      words.push(`${singular} ${Number(next) + 1}`);
+      i++;
+    } else if (!/^\d+$/.test(segment)) {
+      words.push(humanizeField(segment));
+    }
+  }
+  const label = words.join(' ');
+  return label.charAt(0).toUpperCase() + label.slice(1).toLowerCase();
+}
+
+function translateIssue(segment) {
+  const separator = segment.indexOf(': ');
+  if (separator === -1) return segment;
+
+  const path = segment.slice(0, separator);
+  const message = segment.slice(separator + 1);
+
+  if (message === 'to must be after from') {
+    return 'End time must be after start time';
+  }
+
+  if (message === 'Invalid email address') {
+    return 'Enter a valid email address';
+  }
+
+  if (message.endsWith(', received undefined')) {
+    return `${labelForPath(path)} is required`;
+  }
+
+  const stringTooSmall = message.match(/^Too small: expected string to have >=(\d+) characters$/);
+  if (stringTooSmall) {
+    return `${labelForPath(path)} must be at least ${stringTooSmall[1]} characters`;
+  }
+
+  const numberTooSmall = message.match(/^Too small: expected number to be >=(\d+)$/);
+  if (numberTooSmall) {
+    const minimum = Number(numberTooSmall[1]);
+    const field = path.split('.').pop();
+    const unit = UNIT_SUFFIXES[field];
+    const suffix = unit ? ` ${unit}${minimum === 1 ? '' : 's'}` : '';
+    return `${labelForPath(path)} must be at least ${minimum}${suffix}`;
+  }
+
+  return segment;
+}
+
 export function getErrorMessage(err) {
-  return err.response?.data?.error || err.message;
+  const serverMessage = err.response?.data?.error;
+  if (!serverMessage) return err.message;
+  return serverMessage.split('; ').map(translateIssue).join('; ');
 }
 
 export const auth = {
